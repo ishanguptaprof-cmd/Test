@@ -152,6 +152,15 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .btn-plain { border: 1.5px solid var(--line); border-radius: 1rem; min-height: 3.25rem; font-weight: 600; flex: 1; }
 .del-what { margin: 0; font: 500 1.2rem/1.35 var(--display); }
 
+.pending { width: 100%; text-align: left; border: 1.5px solid var(--warn); border-radius: 1rem; padding: .8rem 1rem; margin-top: .75rem; display: flex; flex-direction: column; gap: .15rem; }
+.pending b { font-weight: 600; color: var(--warn); }
+.pending span { color: var(--muted); font-size: .9rem; }
+.pending.done { border-color: var(--neon); box-shadow: var(--glow); }
+.pending.done b { color: var(--neon-text); }
+.saved-status { margin: 0; font-size: .95rem; color: var(--muted); display: inline-flex; align-items: center; gap: .4rem; }
+.saved-status.ok { color: var(--neon-text); }
+.saved-status.wait { color: var(--warn); }
+
 /* setup */
 .setup h2 { font: 700 1.9rem/1.1 var(--display); margin: 1rem 0 .5rem; }
 .setup p { color: var(--muted); margin: 0 0 1.25rem; }
@@ -176,6 +185,7 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 
   <!-- Home -->
   <section data-view="home">
+    <button class="pending" id="pending" hidden><b id="pendingTitle"></b><span id="pendingSub"></span></button>
     <div class="center">
       <button class="mic" id="mic" aria-label="Speak your expense">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
@@ -228,6 +238,7 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a6d4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
       <h2 class="saved-amt" id="savedAmt"></h2>
       <p class="saved-what" id="savedWhat"></p>
+      <p class="saved-status" id="savedStatus" role="status"></p>
       <button class="btn-neon another" id="another">Add another</button>
     </div>
     <button class="btn-line" data-open-summary>
@@ -560,24 +571,104 @@ $('#scrim').onclick = () => { if (Date.now() - sheetOpenedAt > 400) closeSheet()
 $('#sheetClose').onclick = closeSheet;
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => openSheet(b.dataset.f));
 
-// ---------- saving ----------
+// ---------- saving (phone first, then the sheet in the background) ----------
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('expense', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('outbox', { keyPath: 'id' }); r.result.createObjectStore('config'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function tx(store, mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode); const req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error);
+  });
+}
+const outboxAll = () => tx('outbox', 'readonly', st => st.getAll());
+const outboxPut = e => tx('outbox', 'readwrite', st => st.put(e));
+const outboxDel = id => tx('outbox', 'readwrite', st => st.delete(id));
+const configSync = () => tx('config', 'readwrite', st => { st.put(store.get('exp_url'), 'url'); st.put(store.get('exp_pin'), 'pin'); }).catch(() => {});
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+let flushing = null, lastSyncError = '', lastSavedId = '', pendingWasShown = false, pendingTimer = null;
+
+async function requestSync() {
+  try { if (!('serviceWorker' in navigator)) return; const reg = await navigator.serviceWorker.ready; if (reg.sync) await reg.sync.register('outbox'); } catch (e) {}
+}
+
+function flushOutbox() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    let items = [];
+    try { items = await outboxAll(); } catch (e) { return; }
+    lastSyncError = '';
+    for (const e of items) {
+      try {
+        await call(Object.assign({ action: 'save' }, e));
+        await outboxDel(e.id);
+        delete monthCache[e.date.slice(0, 7)];
+      } catch (x) { lastSyncError = x.message; }
+    }
+  })().finally(() => { flushing = null; renderPending(); updateSavedStatus(); });
+  return flushing;
+}
+
+async function renderPending() {
+  const b = $('#pending');
+  let items = [];
+  try { items = await outboxAll(); } catch (e) {}
+  clearTimeout(pendingTimer);
+  if (!items.length) {
+    if (pendingWasShown) {
+      pendingWasShown = false;
+      b.classList.add('done'); $('#pendingTitle').textContent = 'All entries are in your sheet'; $('#pendingSub').textContent = '';
+      b.hidden = false; pendingTimer = setTimeout(() => { b.hidden = true; b.classList.remove('done'); }, 3000);
+    } else b.hidden = true;
+    return;
+  }
+  pendingWasShown = true; b.classList.remove('done'); b.hidden = false;
+  const e = items[0];
+  $('#pendingTitle').textContent = items.length === 1
+    ? inr(e.amount) + ', ' + (e.sub || e.category) + ' is waiting to save'
+    : items.length + ' entries are waiting to save';
+  $('#pendingSub').textContent = navigator.onLine === false ? 'You’re offline. It’ll send when you’re back online.'
+    : /PIN/.test(lastSyncError) ? lastSyncError
+    : (lastSyncError ? 'Couldn’t reach your sheet yet. ' : 'It’s safe on your phone. ') + 'Tap to send now.';
+}
+
+async function updateSavedStatus() {
+  if (state !== 'saved' || !lastSavedId) return;
+  let waiting = false;
+  try { waiting = (await outboxAll()).some(e => e.id === lastSavedId); } catch (e) {}
+  const st = $('#savedStatus');
+  if (waiting) { st.className = 'saved-status wait'; st.textContent = 'Waiting to reach your sheet. It’ll keep trying, even if you lock the phone.'; }
+  else { st.className = 'saved-status ok'; st.innerHTML = CHECK + '<span>In your sheet</span>'; }
+}
+
 async function save() {
   if (missing() || state !== 'review') return;
   stopCountdown();
-  state = 'saving'; renderSave();
-  const p = Object.assign({ action: 'save' }, cur);
-  try {
-    await call(p);
-    delete monthCache[p.date.slice(0, 7)];
-    state = 'saved';
-    $('#savedAmt').textContent = inr(p.amount);
-    $('#savedWhat').textContent = 'Saved to ' + p.category + (p.sub ? ' › ' + p.sub : '') + ', ' + p.type.toLowerCase() + ', ' + p.mode + ', ' + dayLabel(p.date, true).toLowerCase();
-    show('saved');
-  } catch (e) {
-    state = 'review';
-    const err = $('#reviewErr'); err.textContent = e.message; err.hidden = false;
-    renderSave();
+  const entry = Object.assign({}, cur, { id: newId(), queuedAt: Date.now() });
+  let queued = true;
+  try { await outboxPut(entry); } catch (e) { queued = false; }
+
+  if (!queued) {           // phone storage unavailable: send directly and wait
+    state = 'saving'; renderSave();
+    try { await call(Object.assign({ action: 'save' }, entry)); }
+    catch (e) { state = 'review'; const err = $('#reviewErr'); err.textContent = e.message; err.hidden = false; renderSave(); return; }
   }
+
+  delete monthCache[entry.date.slice(0, 7)];
+  lastSavedId = queued ? entry.id : '';
+  state = 'saved';
+  $('#savedAmt').textContent = inr(entry.amount);
+  $('#savedWhat').textContent = 'Saved to ' + entry.category + (entry.sub ? ' › ' + entry.sub : '') + ', ' + entry.type.toLowerCase() + ', ' + entry.mode + ', ' + dayLabel(entry.date, true).toLowerCase();
+  const st = $('#savedStatus');
+  if (queued) { st.className = 'saved-status'; st.textContent = 'Sending to your sheet… You can lock the phone.'; requestSync(); flushOutbox(); }
+  else { st.className = 'saved-status ok'; st.innerHTML = CHECK + '<span>In your sheet</span>'; }
+  show('saved');
 }
 
 // ---------- summary ----------
@@ -741,6 +832,7 @@ function saveSetup() {
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { err.textContent = 'The URL should start with https://script.google.com and end with /exec.'; err.hidden = false; return; }
   if (!pin) { err.textContent = 'Enter your PIN.'; err.hidden = false; return; }
   store.set('exp_url', url); store.set('exp_pin', pin);
+  configSync();
   listen();
 }
 
@@ -756,15 +848,19 @@ $('#back').onclick = listen;
 $('#gear').onclick = openSetup;
 $('#saveSetup').onclick = saveSetup;
 document.querySelectorAll('[data-open-summary]').forEach(b => b.onclick = openSummary);
+$('#pending').onclick = () => { $('#pendingSub').textContent = 'Sending…'; requestSync(); flushOutbox(); };
+window.addEventListener('online', () => flushOutbox());
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data === 'outbox-changed') { renderPending(); updateSavedStatus(); } });
 
 // Reopening from the home screen starts listening again; leaving the app stops listening and the countdown
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { if (state === 'listening') { stopRec(); state = 'home'; } stopCountdown(); return; }
+  if (configured()) flushOutbox();
   if (configured() && (state === 'home' || state === 'saved')) listen();
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (configured()) listen(); else openSetup();
+if (configured()) { configSync(); listen(); renderPending(); flushOutbox(); } else openSetup();
 </script>
 </body>
 </html>
