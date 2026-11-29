@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f6b55">
+<meta name="theme-color" content="#06080d">
 <title>Expense</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -12,130 +12,261 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #e9efeb; --surface: #ffffff; --ink: #14201b; --muted: #56655e; --line: #cdd8d2;
-  --accent: #0f6b55; --accent-ink: #ffffff; --chip: #dde6e1; --warn: #a63d16;
+  --bg: #06080d; --surface: #10141f; --ink: #e6ebf5; --muted: #8f9bb3; --line: #263049; --dash: #24466f;
+  --neon: #2f9bff; --neon-text: #a6d4ff; --chip: #161c2b; --warn: #f2a65a; --bar-off: #3b4560;
+  --glow: 0 0 14px rgba(47, 155, 255, 0.55), inset 0 0 10px rgba(47, 155, 255, 0.22);
+  --tglow: 0 0 8px rgba(47, 155, 255, 0.7);
   --display: "Bricolage Grotesque", "Segoe UI", Roboto, system-ui, sans-serif;
   --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color-scheme: light;
+  color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111916; --surface: #1a2420; --ink: #e4ece8; --muted: #93a39b; --line: #2c3a34;
-    --accent: #5fbf9f; --accent-ink: #072a20; --chip: #24322c; --warn: #f0906a;
-    color-scheme: dark;
-  }
-}
 *, *::before, *::after { box-sizing: inherit; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--body); -webkit-tap-highlight-color: transparent; }
-main { max-width: 30rem; margin: 0 auto; min-height: 100%; padding: 1rem 1.25rem 2rem; display: flex; flex-direction: column; }
+main { max-width: 30rem; margin: 0 auto; min-height: 100%; padding: 1rem 1.5rem 1.5rem; display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 3px solid var(--neon); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.error { color: var(--warn); margin: 0; }
 
 .top { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
-.brand { font: 700 1.15rem/1 var(--display); letter-spacing: -0.01em; }
-.icon-btn { background: none; border: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.3rem; }
+body[data-view="summary"] .top { display: none; }
+.brand { font: 700 1.2rem/1 var(--display); }
+.icon-btn { width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--muted); display: grid; place-items: center; }
+section[data-view] { flex: 1; display: flex; flex-direction: column; }
 
-/* listen view */
-.listen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.25rem; padding-bottom: 4rem; }
-.mic { width: 9.5rem; height: 9.5rem; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; position: relative; }
-.mic svg { width: 3.4rem; height: 3.4rem; }
-.mic.on::before, .mic.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: ring 1.6s ease-out infinite; }
-.mic.on::after { animation-delay: .8s; }
-@keyframes ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mic.on::before, .mic.on::after { animation: none; opacity: .5; transform: scale(1.15); } }
-.status { color: var(--muted); margin: 0; min-height: 1.5em; }
-.heard { font: 500 1.5rem/1.25 var(--display); margin: 0; min-height: 1.9em; max-width: 22rem; overflow-wrap: anywhere; }
-.link { background: none; border: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: .5rem; }
+/* buttons */
+.btn-neon { border: 2px solid var(--neon); color: var(--neon-text); box-shadow: var(--glow); text-shadow: var(--tglow); border-radius: 1rem; min-height: 3.75rem; font-size: 1.1rem; font-weight: 600; }
+.btn-neon:disabled { opacity: .4; box-shadow: none; text-shadow: none; }
+.btn-line { border: 1.5px solid var(--line); border-radius: 1rem; min-height: 3.75rem; font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.link { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; padding: .6rem; }
+
+/* home */
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; text-align: center; padding-bottom: 1rem; }
+.mic { position: relative; width: 9.75rem; height: 9.75rem; border-radius: 50%; border: 2px solid var(--neon); color: var(--neon-text); box-shadow: var(--glow); display: grid; place-items: center; }
+.mic svg { width: 3.5rem; height: 3.5rem; }
+.mic.on::before, .mic.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--neon); animation: ring 1.8s ease-out infinite; }
+.mic.on::after { animation-delay: .9s; }
+@keyframes ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
+.heard { font: 500 1.6rem/1.25 var(--display); margin: 0; min-height: 2.1em; max-width: 20rem; overflow-wrap: anywhere; }
+.status { margin: 0; color: var(--muted); min-height: 1.5em; }
+.status.err { color: var(--warn); }
 .type-row { display: flex; gap: .5rem; width: 100%; max-width: 24rem; }
-.type-row input { flex: 1; }
+.text { width: 100%; background: var(--chip); border: 1.5px solid var(--line); border-radius: .75rem; padding: .75rem .9rem; min-height: 3rem; font-size: 1.05rem; }
+.text:focus { border-color: var(--neon); outline: none; box-shadow: var(--glow); }
+.small-btn { border: 1.5px solid var(--line); border-radius: .75rem; padding: 0 1rem; min-height: 3rem; font-weight: 600; }
 
-/* review view */
-.amount { display: flex; align-items: baseline; gap: .25rem; border-bottom: 2px solid var(--ink); padding: .5rem 0 .25rem; margin: .5rem 0 1.25rem; }
-.amount span { font: 500 2.4rem/1 var(--display); color: var(--muted); }
-.amount input { font: 700 3.6rem/1 var(--display); letter-spacing: -0.03em; border: 0; background: none; width: 100%; padding: 0; font-variant-numeric: tabular-nums; }
-.amount input:focus-visible { outline: none; }
-.amount:focus-within { border-color: var(--accent); }
-.group { margin: 0 0 1.1rem; }
-.group > p { margin: 0 0 .45rem; font-size: .9rem; color: var(--muted); }
-.group.missing > p { color: var(--warn); }
-.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.chip { border: 1px solid transparent; background: var(--chip); border-radius: 999px; padding: .5rem .9rem; min-height: 2.5rem; font-size: .95rem; }
-.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.chip.add { background: none; border-color: var(--line); color: var(--muted); }
-.field { display: block; margin: 0 0 1rem; }
-.field span { display: block; font-size: .9rem; color: var(--muted); margin-bottom: .3rem; }
-input.text { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; min-height: 2.9rem; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.hint { font-size: .9rem; color: var(--muted); margin: -.25rem 0 1rem; }
-.heard-small { font-size: .9rem; color: var(--muted); margin: 0 0 .25rem; }
-.actions { position: sticky; bottom: 0; background: var(--bg); padding: .75rem 0 calc(.5rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: .6rem; margin-top: auto; }
-.primary { flex: 1; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: .8rem; min-height: 3.4rem; font-weight: 600; font-size: 1.05rem; }
-.primary:disabled { opacity: .45; }
-.secondary { background: none; border: 1px solid var(--line); border-radius: .8rem; min-height: 3.4rem; padding: 0 1rem; }
-.error { color: var(--warn); }
+/* review */
+.quote { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .95rem; margin: 1rem 0 0; }
+.review-center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.9rem; padding: 1.5rem 0 .5rem; }
+.amount-btn { align-self: flex-start; font: 700 5.25rem/1.05 var(--display); letter-spacing: -0.15rem; border-bottom: 2px dashed var(--dash); padding-bottom: .25rem; }
+.amount-btn span { background: linear-gradient(180deg, #f5f9ff 0%, #9cc9ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.amount-btn.missing span { background: none; color: var(--warn); }
+.amount-btn.missing { border-color: var(--warn); }
+.lines { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); row-gap: 1.1rem; align-items: center; }
+.lbl { color: var(--muted); }
+.val { justify-self: start; text-align: left; font: 500 1.5rem/1.15 var(--display); border-bottom: 2px dashed var(--dash); padding: .25rem 0; overflow-wrap: anywhere; }
+.val.small { font-size: 1.3rem; }
+.val.big { font-size: 2rem; }
+.val.missing { color: var(--warn); border-color: var(--warn); }
+.val.empty { color: var(--muted); }
+.note-link { justify-self: start; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; padding: .6rem 0; text-align: left; }
+.note-link.has { color: var(--ink); }
+.hint { color: var(--muted); font-size: .95rem; margin: 0; }
+.stop-hint { text-align: center; color: var(--muted); font-size: .95rem; margin: 0; min-height: 2.25rem; display: flex; align-items: center; justify-content: center; }
+.actions { display: flex; gap: .65rem; position: sticky; bottom: 0; background: var(--bg); padding: .5rem 0 calc(.25rem + env(safe-area-inset-bottom, 0px)); }
+.square { width: 3.75rem; flex: none; color: var(--ink); }
+.save { flex: 1; position: relative; overflow: hidden; }
+.drain { position: absolute; inset: 0; background: rgba(47, 155, 255, 0.2); transform-origin: left center; display: none; }
+.drain.run { display: block; animation: drain 3s linear forwards; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.save-label { position: relative; display: inline-flex; align-items: center; gap: .5rem; }
 
-/* saved view */
-.saved { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .75rem; padding-bottom: 4rem; }
-.saved h2 { font: 700 2.6rem/1.05 var(--display); margin: 0; letter-spacing: -0.02em; }
-.saved p { margin: 0; color: var(--muted); }
+/* saved */
+.saved-amt { font: 700 3.5rem/1 var(--display); margin: 0; letter-spacing: -0.1rem; }
+.saved-what { margin: 0; color: var(--muted); max-width: 20rem; }
+.another { padding: 0 2rem; margin-top: 1rem; }
 
-/* setup view */
-.setup h2 { font: 700 1.8rem/1.1 var(--display); margin: 1rem 0 .5rem; }
+/* sheet */
+.sheet-wrap { position: fixed; inset: 0; z-index: 20; }
+.scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 30rem; margin: 0 auto; background: var(--surface); border-radius: 1.5rem 1.5rem 0 0; padding: .75rem 1.5rem calc(2rem + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 1.1rem; animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.handle { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--line); align-self: center; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h3 { margin: 0; font: 700 1.5rem/1.1 var(--display); }
+.chips { display: flex; flex-wrap: wrap; gap: .6rem; }
+.chip { background: var(--chip); border: 2px solid transparent; border-radius: 999px; padding: 0 1.1rem; min-height: 3rem; font-size: 1.05rem; display: inline-flex; align-items: center; gap: .4rem; }
+.chip[aria-pressed="true"] { border-color: var(--neon); background: transparent; color: var(--neon-text); box-shadow: var(--glow); text-shadow: var(--tglow); font-weight: 600; }
+.chip.add { background: none; border: 1.5px dashed var(--line); color: var(--muted); }
+.sheet-row { display: flex; gap: .6rem; }
+.sheet-note { margin: 0; color: var(--muted); font-size: .95rem; }
+
+/* summary */
+.sum-top { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; position: relative; }
+.sum-title { display: flex; align-items: center; gap: .25rem; margin-left: -.6rem; font: 700 1.4rem/1 var(--display); }
+.sum-title .icon-btn { color: var(--ink); }
+.month-btn { min-height: 2.75rem; border-radius: .75rem; padding: 0 .75rem; font-size: .95rem; font-weight: 500; gap: .4rem; }
+.month-menu { position: absolute; right: 0; top: 3.25rem; z-index: 10; width: 13rem; max-height: 22rem; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: .5rem; display: flex; flex-direction: column; gap: .25rem; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); }
+.month-menu button { min-height: 2.75rem; border-radius: .6rem; text-align: left; padding: 0 .9rem; border: 2px solid transparent; }
+.month-menu button[aria-current="true"] { border-color: var(--neon); color: var(--neon-text); box-shadow: var(--glow); }
+.sum-body { display: flex; flex-direction: column; gap: 1.75rem; padding: 1.5rem 0 2rem; }
+.total-label { color: var(--muted); }
+.total { display: block; align-self: flex-start; font: 700 4rem/1.05 var(--display); letter-spacing: -0.12rem; background: linear-gradient(180deg, #f5f9ff 0%, #9cc9ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.split-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 3px; }
+.split-bar .on { background: var(--neon); box-shadow: 0 0 10px rgba(47, 155, 255, .6); }
+.split-bar .off { flex: 1; background: var(--bar-off); }
+.split-legend { display: flex; justify-content: space-between; margin-top: .75rem; }
+.split-legend div { display: flex; flex-direction: column; gap: .1rem; }
+.split-legend span:first-child { color: var(--muted); font-size: .95rem; }
+.split-legend span:last-child { font: 500 1.4rem/1.1 var(--display); }
+.filter-row { display: flex; gap: .5rem; align-items: center; }
+.filter-row .chip { min-height: 2.75rem; background: none; border: 1.5px solid var(--line); }
+.filter-row .chip[aria-pressed="true"] { border: 2px solid var(--neon); }
+.dl { margin-left: auto; width: 2.75rem; height: 2.75rem; border: 1.5px solid var(--line); border-radius: .75rem; display: grid; place-items: center; }
+.toast { display: flex; align-items: center; gap: .5rem; padding: .65rem .9rem; border-radius: .75rem; border: 1.5px solid var(--neon); color: var(--neon-text); box-shadow: var(--glow); font-size: .95rem; overflow-wrap: anywhere; }
+.sum-body h3 { margin: 0; font: 700 1.25rem/1.2 var(--display); }
+.cats { display: flex; flex-direction: column; gap: 1.1rem; }
+.cat-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .45rem; }
+.cat-top span:last-child { font: 500 1.1rem/1 var(--display); }
+.cat-bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.cat-bar div { height: 6px; border-radius: 3px; background: var(--neon); box-shadow: 0 0 8px rgba(47, 155, 255, .55); }
+.recent-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.recent-row div { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.recent-row div:last-child { text-align: right; flex: none; }
+.recent-row .sub2 { color: var(--muted); font-size: .875rem; }
+.recent-row .amt { font: 500 1.1rem/1.2 var(--display); }
+.sum-state { color: var(--muted); padding: 2rem 0; }
+
+/* setup */
+.setup h2 { font: 700 1.9rem/1.1 var(--display); margin: 1rem 0 .5rem; }
 .setup p { color: var(--muted); margin: 0 0 1.25rem; }
+.field { display: block; margin: 0 0 1rem; }
+.field span { display: block; color: var(--muted); font-size: .9rem; margin-bottom: .35rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mic.on::before, .mic.on::after { animation: none; opacity: .35; transform: scale(1.15); }
+  .drain.run { animation: none; }
+  .sheet { animation: none; }
+}
 </style>
 </head>
-<body>
+<body data-view="home">
 <main>
   <div class="top">
     <span class="brand">Expense</span>
-    <button class="icon-btn" id="gear" aria-label="Settings">⚙️</button>
+    <button class="icon-btn" id="gear" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   </div>
 
-  <!-- Listen -->
-  <section class="listen" data-view="listen">
-    <button class="mic" id="mic" aria-label="Speak your expense">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
-    </button>
-    <p class="heard" id="heard" aria-live="polite"></p>
-    <p class="status" id="status">Starting…</p>
-    <button class="link" id="typeBtn">Type instead</button>
-    <div class="type-row" id="typeRow" hidden>
-      <input class="text" id="typeInput" placeholder="2000 google ads office card" autocomplete="off">
-      <button class="secondary" id="typeGo">Read</button>
+  <!-- Home -->
+  <section data-view="home">
+    <div class="center">
+      <button class="mic" id="mic" aria-label="Speak your expense">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+      </button>
+      <p class="heard" id="heard" aria-live="polite"></p>
+      <p class="status" id="status">Starting…</p>
+      <button class="link" id="typeBtn">Type instead</button>
+      <div class="type-row" id="typeRow" hidden>
+        <input class="text" id="typeInput" placeholder="2000 google ads office card" autocomplete="off" enterkeyhint="go">
+        <button class="small-btn" id="typeGo">Read</button>
+      </div>
     </div>
+    <button class="btn-line" data-open-summary>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      Expenses
+    </button>
   </section>
 
   <!-- Review -->
-  <section data-view="review" hidden style="display:flex;flex-direction:column;flex:1">
-    <p class="heard-small" id="heardSmall"></p>
-    <label class="amount"><span>₹</span><input id="amount" inputmode="decimal" aria-label="Amount" autocomplete="off"></label>
-    <div class="group" id="gCategory"><p>Category</p><div class="chips" id="cCategory"></div></div>
-    <label class="field"><span>Sub-category</span><input class="text" id="sub" autocomplete="off"></label>
-    <p class="hint" id="learnHint" hidden></p>
-    <div class="group" id="gType"><p>Office or personal</p><div class="chips" id="cType"></div></div>
-    <div class="group" id="gMode"><p>Paid with</p><div class="chips" id="cMode"></div></div>
-    <div class="row">
-      <label class="field"><span>Note</span><input class="text" id="note" autocomplete="off"></label>
-      <label class="field"><span>Date</span><input class="text" id="date" type="date"></label>
+  <section data-view="review" id="review" hidden>
+    <p class="quote">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+      <span id="quote"></span>
+    </p>
+    <div class="review-center">
+      <button class="amount-btn" data-f="amount" id="vAmount" aria-label="Amount, tap to change"><span id="amountText"></span></button>
+      <div class="lines">
+        <span class="lbl">on</span><button class="val small" data-f="sub" id="vSub"></button>
+        <span class="lbl">in</span><button class="val big" data-f="category" id="vCategory"></button>
+        <span class="lbl">for</span><button class="val" data-f="type" id="vType"></button>
+        <span class="lbl">via</span><button class="val" data-f="mode" id="vMode"></button>
+        <span class="lbl">when</span><button class="val" data-f="date" id="vDate"></button>
+        <span></span><button class="note-link" data-f="note" id="vNote">Add a note</button>
+      </div>
+      <p class="hint" id="learnHint" hidden></p>
+      <p class="error" id="reviewErr" hidden></p>
     </div>
-    <p class="error" id="reviewErr" hidden></p>
+    <p class="stop-hint"><span id="stopHint" hidden>Tap anywhere to stop</span></p>
     <div class="actions">
-      <button class="secondary" id="again">Speak again</button>
-      <button class="primary" id="save">Save expense</button>
+      <button class="btn-line square" id="again" aria-label="Speak again">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+      </button>
+      <button class="btn-neon save" id="save"><span class="drain" id="drain"></span><span class="save-label" id="saveText">Save expense</span></button>
     </div>
   </section>
 
   <!-- Saved -->
-  <section class="saved" data-view="saved" hidden>
-    <h2 id="savedAmt"></h2>
-    <p id="savedWhat"></p>
-    <button class="primary" id="another" style="flex:0;padding:0 2rem;margin-top:1.5rem">Add another</button>
+  <section data-view="saved" hidden>
+    <div class="center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#a6d4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      <h2 class="saved-amt" id="savedAmt"></h2>
+      <p class="saved-what" id="savedWhat"></p>
+      <button class="btn-neon another" id="another">Add another</button>
+    </div>
+    <button class="btn-line" data-open-summary>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      Expenses
+    </button>
+  </section>
+
+  <!-- Summary -->
+  <section data-view="summary" hidden>
+    <div class="sum-top">
+      <div class="sum-title">
+        <button class="icon-btn" id="back" aria-label="Back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span id="monthTitle"></span>
+      </div>
+      <button class="btn-line month-btn" id="monthBtn" aria-label="Change month" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+        <span id="monthShort"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="month-menu" id="monthMenu" hidden></div>
+    </div>
+    <p class="sum-state" id="sumState" hidden></p>
+    <div class="sum-body" id="sumBody" hidden>
+      <div><div class="total-label" id="totalLabel"></div><span class="total" id="total"></span></div>
+      <div>
+        <div class="split-bar"><span class="on" id="splitOn"></span><span class="off"></span></div>
+        <div class="split-legend">
+          <div><span>Office</span><span id="officeAmt"></span></div>
+          <div style="text-align: right"><span>Personal</span><span id="personalAmt"></span></div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: .6rem">
+        <div class="filter-row">
+          <div class="chips" id="filters" style="gap: .5rem"></div>
+          <button class="dl" id="download" aria-label="Download what’s shown">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
+        </div>
+        <div class="toast" id="toast" role="status" hidden></div>
+      </div>
+      <h3>By category</h3>
+      <div class="cats" id="cats"></div>
+      <h3>Recent</h3>
+      <div id="recent"></div>
+    </div>
   </section>
 
   <!-- Setup -->
@@ -145,9 +276,25 @@ input.text { width: 100%; background: var(--surface); border: 1px solid var(--li
     <label class="field"><span>Script URL</span><input class="text" id="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label class="field"><span>PIN</span><input class="text" id="pin" type="password" autocomplete="off"></label>
     <p class="error" id="setupErr" hidden></p>
-    <div class="actions"><button class="primary" id="saveSetup">Save and start</button></div>
+    <div class="actions"><button class="btn-neon" id="saveSetup" style="flex: 1">Save and start</button></div>
   </section>
 </main>
+
+<!-- Bottom sheet -->
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <h3 id="sheetTitle"></h3>
+      <button class="icon-btn" id="sheetClose" aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="sheetBody"></div>
+    <p class="sheet-note" id="sheetNote"></p>
+  </div>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -156,12 +303,34 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let state = 'idle', rec = null, lists = { Category: [], Type: [], Mode: [] }, pick = {}, learn = '', heardText = '';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-function show(view) { document.querySelectorAll('[data-view]').forEach(el => el.hidden = el.dataset.view !== view); }
-function setStatus(t, isErr) { const s = $('#status'); s.textContent = t; s.classList.toggle('error', !!isErr); }
-function ymd(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+let state = 'home', rec = null;
+let lists = { Category: [], Type: [], Mode: [] };
+let cur = null, heardText = '';
+let cdTimer = null, cdLeft = 0, counting = false;
+let sheetField = null;
+
+// ---------- helpers ----------
+function show(view) {
+  document.body.dataset.view = view;
+  document.querySelectorAll('section[data-view]').forEach(el => el.hidden = el.dataset.view !== view);
+}
+function setStatus(t, err) { const s = $('#status'); s.textContent = t; s.classList.toggle('err', !!err); }
 function configured() { return store.get('exp_url') && store.get('exp_pin'); }
+function ymd(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function fromYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); }
+function inr(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function dayLabel(s, long) {
+  if (s === daysAgo(0)) return 'Today';
+  if (s === daysAgo(1)) return 'Yesterday';
+  if (long && s === daysAgo(2)) return 'Day before yesterday';
+  const d = fromYmd(s); return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+}
+function el(tag, attrs, html) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html != null) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // ---------- server ----------
 async function call(body) {
@@ -176,13 +345,13 @@ async function call(body) {
 }
 
 // ---------- listening ----------
-function stopRec() { if (rec) { rec.onend = rec.onerror = rec.onresult = null; try { rec.abort(); } catch (e) {} rec = null; } }
+function stopRec() { if (rec) { rec.onend = rec.onerror = rec.onresult = null; try { rec.abort(); } catch (e) {} rec = null; } $('#mic').classList.remove('on'); }
 
 function listen() {
-  stopRec();
-  show('listen');
+  stopRec(); stopCountdown(); closeSheet();
+  show('home');
   $('#heard').textContent = '';
-  if (!SR) { setStatus('Voice isn’t available in this browser. Type instead.', true); showType(); return; }
+  if (!SR) { state = 'home'; setStatus('Voice isn’t available in this browser. Type instead.', true); showType(); return; }
   state = 'listening';
   setStatus('Listening…');
   $('#mic').classList.add('on');
@@ -195,112 +364,315 @@ function listen() {
     $('#heard').textContent = (finalText + ' ' + interim).trim();
   };
   rec.onerror = ev => {
-    $('#mic').classList.remove('on'); state = 'idle';
-    const msg = ev.error === 'not-allowed' ? 'Allow the microphone for this page, then tap the mic.'
+    $('#mic').classList.remove('on'); state = 'home';
+    setStatus(ev.error === 'not-allowed' ? 'Allow the microphone for this page, then tap the mic.'
       : ev.error === 'no-speech' ? 'Didn’t hear anything. Tap the mic and speak.'
       : ev.error === 'network' ? 'Voice needs internet. Check your connection and tap the mic.'
-      : 'Voice stopped (' + ev.error + '). Tap the mic to try again.';
-    setStatus(msg, ev.error !== 'no-speech');
+      : 'Voice stopped (' + ev.error + '). Tap the mic to try again.', ev.error !== 'no-speech');
   };
   rec.onend = () => {
     $('#mic').classList.remove('on');
     if (state !== 'listening') return;
     const text = (finalText || $('#heard').textContent).trim();
-    if (text) read(text); else { state = 'idle'; setStatus('Tap the mic and speak.'); }
+    if (text) read(text); else { state = 'home'; setStatus('Tap the mic and speak.'); }
   };
-  try { rec.start(); } catch (e) { $('#mic').classList.remove('on'); state = 'idle'; setStatus('Tap the mic and speak.'); }
+  try { rec.start(); } catch (e) { $('#mic').classList.remove('on'); state = 'home'; setStatus('Tap the mic and speak.'); }
 }
-
 function showType() { $('#typeRow').hidden = false; $('#typeBtn').hidden = true; $('#typeInput').focus(); }
 
-// ---------- review ----------
+// ---------- reading ----------
 async function read(text) {
   stopRec();
   state = 'reading'; heardText = text;
-  show('listen'); $('#heard').textContent = text; setStatus('Reading…');
+  show('home'); $('#heard').textContent = text; setStatus('Reading…');
   try {
     const d = await call({ action: 'parse', text });
     lists = d.lists || lists;
-    fillReview(d);
+    cur = {
+      amount: d.amount || '', category: d.category || '', sub: d.sub || '', type: d.type || '',
+      mode: d.mode || '', note: d.note || '', date: daysAgo(d.yesterday ? 1 : 0),
+      learn: d.category ? '' : (d.learn || '')
+    };
     state = 'review'; show('review');
-  } catch (e) { state = 'idle'; setStatus(e.message, true); }
+    $('#reviewErr').hidden = true;
+    renderReview();
+    next();
+  } catch (e) { state = 'home'; setStatus(e.message, true); }
 }
 
-function chips(field, allowNew) {
-  const box = $('#c' + field);
-  box.innerHTML = '';
-  lists[field].forEach(v => {
-    const b = document.createElement('button');
-    b.className = 'chip'; b.type = 'button'; b.textContent = v;
-    b.setAttribute('aria-pressed', String(pick[field] === v));
-    b.onclick = () => { pick[field] = v; chips(field, allowNew); validate(); };
+function missing() {
+  if (!(Number(cur.amount) > 0)) return 'amount';
+  if (!cur.category) return 'category';
+  if (!cur.type) return 'type';
+  if (!cur.mode) return 'mode';
+  return '';
+}
+// Open the next missing field, or start the countdown when everything is there
+function next() { const m = missing(); if (m) openSheet(m); else startCountdown(); }
+
+function renderReview() {
+  $('#quote').textContent = '“' + heardText + '”';
+  const a = $('#vAmount'), amt = Number(cur.amount) > 0;
+  const txt = amt ? inr(cur.amount) : '₹?';
+  $('#amountText').textContent = txt;
+  a.style.fontSize = txt.length <= 6 ? '' : txt.length <= 8 ? '4.25rem' : '3.5rem';
+  a.classList.toggle('missing', !amt);
+  setVal('#vSub', cur.sub, 'Add detail', false);
+  setVal('#vCategory', cur.category, 'Category?', true);
+  setVal('#vType', cur.type, 'Office or personal?', true);
+  setVal('#vMode', cur.mode, 'Paid with?', true);
+  setVal('#vDate', dayLabel(cur.date, true), '', true);
+  const n = $('#vNote'); n.textContent = cur.note ? cur.note : 'Add a note'; n.classList.toggle('has', !!cur.note);
+  const h = $('#learnHint');
+  if (cur.learn && cur.category) { h.textContent = 'I’ll file “' + cur.learn + '” under ' + cur.category + ' from now on.'; h.hidden = false; } else h.hidden = true;
+  renderSave();
+}
+function setVal(sel, value, placeholder, required) {
+  const b = $(sel);
+  b.textContent = value || placeholder;
+  b.classList.toggle('missing', !value && required);
+  b.classList.toggle('empty', !value && !required);
+}
+
+// ---------- countdown ----------
+function startCountdown() {
+  clearInterval(cdTimer);
+  if (missing() || state !== 'review') { counting = false; renderSave(); return; }
+  counting = true; cdLeft = 3;
+  const d = $('#drain'); d.classList.remove('run'); void d.offsetWidth; d.classList.add('run');
+  renderSave();
+  cdTimer = setInterval(() => {
+    cdLeft--;
+    if (cdLeft <= 0) { stopCountdown(); save(); } else renderSave();
+  }, 1000);
+}
+function stopCountdown() {
+  clearInterval(cdTimer); cdTimer = null;
+  if (!counting) return;
+  counting = false; $('#drain').classList.remove('run'); renderSave();
+}
+function renderSave() {
+  const b = $('#save');
+  if (!b) return;
+  if (!cur) return;
+  b.disabled = !!missing() || state === 'saving';
+  $('#saveText').textContent = state === 'saving' ? 'Saving…' : counting ? 'Saving in ' + cdLeft : 'Save expense';
+  $('#stopHint').hidden = !counting;
+  if (!counting) $('#drain').classList.remove('run');
+}
+
+// Tap anywhere on the review screen (except Save) stops the countdown
+$('#review').addEventListener('pointerdown', e => { if (counting && !e.target.closest('#save')) stopCountdown(); }, true);
+
+// ---------- bottom sheet ----------
+function openSheet(field) {
+  stopCountdown();
+  sheetField = field;
+  const body = $('#sheetBody'); body.innerHTML = '';
+  const isMissing = field === missing();
+  const titles = { amount: 'Amount', category: 'Category', type: 'Office or personal', mode: 'Paid with', date: 'When', sub: 'Sub-category', note: 'Note' };
+  $('#sheetTitle').textContent = titles[field] + (isMissing ? '?' : '');
+  $('#sheetNote').textContent = 'It saves 3 seconds after you pick.';
+  if (field === 'category') chipSheet(lists.Category, cur.category, v => apply('category', v), true);
+  else if (field === 'type') chipSheet(lists.Type, cur.type, v => apply('type', v));
+  else if (field === 'mode') chipSheet(lists.Mode, cur.mode, v => apply('mode', v));
+  else if (field === 'date') dateSheet();
+  else if (field === 'amount') textSheet(cur.amount, 'decimal', v => { const n = Number(String(v).replace(/[^\d.]/g, '')); if (n > 0) apply('amount', String(n)); });
+  else if (field === 'sub') textSheet(cur.sub, 'text', v => apply('sub', v.trim()));
+  else if (field === 'note') textSheet(cur.note, 'text', v => apply('note', v.trim()));
+  $('#sheetWrap').hidden = false;
+}
+function closeSheet() { $('#sheetWrap').hidden = true; sheetField = null; }
+
+function chipSheet(options, selected, onPick, allowNew) {
+  const box = el('div', { className: 'chips' });
+  options.forEach(o => {
+    const on = o === selected;
+    const b = el('button', { className: 'chip', type: 'button' }, (on ? CHECK : '') + esc(o));
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => onPick(o);
     box.appendChild(b);
   });
   if (allowNew) {
-    const n = document.createElement('button');
-    n.className = 'chip add'; n.type = 'button'; n.textContent = '+ New';
+    const n = el('button', { className: 'chip add', type: 'button' }, '+ New');
     n.onclick = () => {
-      const v = (prompt('New category name') || '').trim();
-      if (!v) return;
-      if (!lists[field].includes(v)) lists[field].push(v);
-      pick[field] = v; chips(field, allowNew); validate();
+      $('#sheetBody').innerHTML = '';
+      $('#sheetTitle').textContent = 'New category';
+      textSheet('', 'text', v => { v = v.trim(); if (!v) return; if (!lists.Category.includes(v)) lists.Category.push(v); apply('category', v); }, 'Add');
     };
     box.appendChild(n);
   }
+  $('#sheetBody').appendChild(box);
 }
 
-function fillReview(d) {
-  pick = { Category: d.category || '', Type: d.type || '', Mode: d.mode || '' };
-  learn = d.category ? '' : (d.learn || '');
-  $('#heardSmall').textContent = '“' + heardText + '”';
-  $('#amount').value = d.amount || '';
-  $('#sub').value = d.sub || '';
-  $('#note').value = d.note || '';
-  const day = new Date(); if (d.yesterday) day.setDate(day.getDate() - 1);
-  $('#date').value = ymd(day);
-  chips('Category', true); chips('Type', false); chips('Mode', false);
-  $('#reviewErr').hidden = true;
-  validate();
+function textSheet(value, mode, onDone, label) {
+  const row = el('div', { className: 'sheet-row' });
+  const input = el('input', { className: 'text', value: value || '', autocomplete: 'off' });
+  input.setAttribute('inputmode', mode); input.setAttribute('enterkeyhint', 'done');
+  const done = el('button', { className: 'small-btn', type: 'button' }, label || 'Done');
+  done.onclick = () => onDone(input.value);
+  input.onkeydown = e => { if (e.key === 'Enter') done.click(); };
+  row.append(input, done);
+  $('#sheetBody').appendChild(row);
+  $('#sheetNote').textContent = 'Tap ' + (label || 'Done') + ' and it saves 3 seconds later.';
+  setTimeout(() => { input.focus(); input.select(); }, 60);
 }
 
-function validate() {
-  const amt = Number($('#amount').value);
-  const ok = amt > 0 && pick.Category && pick.Type && pick.Mode;
-  ['Category', 'Type', 'Mode'].forEach(f => $('#g' + f).classList.toggle('missing', !pick[f]));
-  const hint = $('#learnHint');
-  if (learn && pick.Category) { hint.textContent = 'I’ll file “' + learn + '” under ' + pick.Category + ' from now on.'; hint.hidden = false; }
-  else hint.hidden = true;
-  $('#save').disabled = !ok;
+function dateSheet() {
+  const opts = [['Today', daysAgo(0)], ['Yesterday', daysAgo(1)], ['Day before yesterday', daysAgo(2)]];
+  const box = el('div', { className: 'chips' });
+  opts.forEach(([label, v]) => {
+    const on = cur.date === v;
+    const b = el('button', { className: 'chip', type: 'button' }, (on ? CHECK : '') + label);
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => apply('date', v);
+    box.appendChild(b);
+  });
+  const isOther = !opts.some(o => o[1] === cur.date);
+  const pick = el('button', { className: 'chip', type: 'button' }, (isOther ? CHECK : '') + (isOther ? dayLabel(cur.date) : 'Pick a date'));
+  pick.setAttribute('aria-pressed', String(isOther));
+  const input = el('input', { type: 'date', className: 'text', value: cur.date, max: daysAgo(0) });
+  input.style.marginTop = '.25rem'; input.hidden = true;
+  input.onchange = () => { if (input.value) apply('date', input.value); };
+  pick.onclick = () => { input.hidden = false; try { input.showPicker(); } catch (e) { input.focus(); } };
+  box.appendChild(pick);
+  $('#sheetBody').append(box, input);
 }
 
+function apply(field, value) {
+  cur[field] = value;
+  closeSheet(); renderReview(); next();
+}
+
+$('#scrim').onclick = closeSheet;
+$('#sheetClose').onclick = closeSheet;
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => openSheet(b.dataset.f));
+
+// ---------- saving ----------
 async function save() {
-  const btn = $('#save');
-  btn.disabled = true; btn.textContent = 'Saving…';
-  const p = {
-    action: 'save', amount: $('#amount').value, category: pick.Category, sub: $('#sub').value.trim(),
-    type: pick.Type, mode: pick.Mode, note: $('#note').value.trim(), date: $('#date').value, learn: learn
-  };
+  if (missing() || state !== 'review') return;
+  stopCountdown();
+  state = 'saving'; renderSave();
+  const p = Object.assign({ action: 'save' }, cur);
   try {
     await call(p);
+    delete monthCache[p.date.slice(0, 7)];
     state = 'saved';
-    $('#savedAmt').textContent = '₹' + Number(p.amount).toLocaleString('en-IN');
-    $('#savedWhat').textContent = 'Saved to ' + p.category + (p.sub ? ' › ' + p.sub : '') + ', ' + p.type.toLowerCase() + ', ' + p.mode;
+    $('#savedAmt').textContent = inr(p.amount);
+    $('#savedWhat').textContent = 'Saved to ' + p.category + (p.sub ? ' › ' + p.sub : '') + ', ' + p.type.toLowerCase() + ', ' + p.mode + ', ' + dayLabel(p.date, true).toLowerCase();
     show('saved');
   } catch (e) {
+    state = 'review';
     const err = $('#reviewErr'); err.textContent = e.message; err.hidden = false;
-    validate();
-  } finally { btn.textContent = 'Save expense'; }
+    renderSave();
+  }
 }
+
+// ---------- summary ----------
+const monthCache = {};
+let sumY, sumM, sumView = 'All', sumEntries = [], toastTimer = null;
+
+function openSummary() {
+  stopRec(); stopCountdown(); closeSheet();
+  state = 'summary'; show('summary');
+  if (sumY == null) { const n = new Date(); sumY = n.getFullYear(); sumM = n.getMonth() + 1; }
+  loadMonth();
+}
+async function loadMonth() {
+  $('#monthTitle').textContent = MONTHS[sumM - 1] + ' ' + sumY;
+  $('#monthShort').textContent = MONTHS[sumM - 1].slice(0, 3);
+  $('#toast').hidden = true;
+  const key = sumY + '-' + String(sumM).padStart(2, '0');
+  if (!monthCache[key]) {
+    $('#sumBody').hidden = true; const st = $('#sumState'); st.hidden = false; st.classList.remove('error'); st.textContent = 'Loading…';
+    try { monthCache[key] = (await call({ action: 'month', year: sumY, month: sumM })).entries || []; }
+    catch (e) { st.textContent = e.message; st.classList.add('error'); return; }
+  }
+  sumEntries = monthCache[key];
+  renderSummary();
+}
+function renderSummary() {
+  const st = $('#sumState'), body = $('#sumBody');
+  const mName = MONTHS[sumM - 1];
+  if (!sumEntries.length) { body.hidden = true; st.hidden = false; st.classList.remove('error'); st.textContent = 'No expenses in ' + mName + ' yet.'; return; }
+  st.hidden = true; body.hidden = false;
+  const office = sumEntries.filter(e => e.type === 'Office').reduce((a, e) => a + e.amount, 0);
+  const personal = sumEntries.filter(e => e.type !== 'Office').reduce((a, e) => a + e.amount, 0);
+  const shown = visibleEntries();
+  const total = shown.reduce((a, e) => a + e.amount, 0);
+  $('#totalLabel').textContent = (sumView === 'All' ? 'Spent' : sumView) + ' in ' + mName;
+  $('#total').textContent = inr(total);
+  $('#officeAmt').textContent = inr(office); $('#personalAmt').textContent = inr(personal);
+  $('#splitOn').style.width = (office + personal ? Math.round(office / (office + personal) * 100) : 0) + '%';
+
+  const f = $('#filters'); f.innerHTML = '';
+  ['All', 'Office', 'Personal'].forEach(v => {
+    const b = el('button', { className: 'chip', type: 'button' }, v);
+    b.setAttribute('aria-pressed', String(v === sumView));
+    b.onclick = () => { sumView = v; $('#toast').hidden = true; renderSummary(); };
+    f.appendChild(b);
+  });
+
+  const totals = {};
+  shown.forEach(e => { totals[e.category] = (totals[e.category] || 0) + e.amount; });
+  const keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+  const max = Math.max(1, ...keys.map(k => totals[k]));
+  const cats = $('#cats'); cats.innerHTML = '';
+  keys.forEach(k => cats.appendChild(el('div', {}, '<div class="cat-top"><span>' + esc(k) + '</span><span>' + inr(totals[k]) + '</span></div><div class="cat-bar"><div style="width:' + Math.round(totals[k] / max * 100) + '%"></div></div>')));
+  if (!keys.length) cats.appendChild(el('p', { className: 'muted' }, 'Nothing here for ' + sumView.toLowerCase() + '.'));
+
+  const recent = $('#recent'); recent.innerHTML = '';
+  shown.slice().sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row).slice(0, 5).forEach(e => {
+    recent.appendChild(el('div', { className: 'recent-row' },
+      '<div><span>' + esc(e.sub || e.category) + '</span><span class="sub2">' + esc(e.category) + ', ' + esc(e.type.toLowerCase()) + '</span></div>' +
+      '<div><span class="amt">' + inr(e.amount) + '</span><span class="sub2">' + dayLabel(e.date) + '</span></div>'));
+  });
+}
+function visibleEntries() { return sumEntries.filter(e => sumView === 'All' || e.type === sumView); }
+
+function buildMonthMenu() {
+  const menu = $('#monthMenu'); menu.innerHTML = '';
+  const d = new Date(); d.setDate(1);
+  for (let i = 0; i < 12; i++) {
+    const y = d.getFullYear(), m = d.getMonth() + 1;
+    const b = el('button', { type: 'button' }, MONTHS[m - 1] + ' ' + y);
+    b.setAttribute('aria-current', String(y === sumY && m === sumM));
+    b.onclick = () => { sumY = y; sumM = m; closeMonthMenu(); loadMonth(); };
+    menu.appendChild(b);
+    d.setMonth(d.getMonth() - 1);
+  }
+}
+function closeMonthMenu() { $('#monthMenu').hidden = true; $('#monthBtn').setAttribute('aria-expanded', 'false'); }
+$('#monthBtn').onclick = e => {
+  e.stopPropagation();
+  const open = $('#monthMenu').hidden;
+  if (open) { buildMonthMenu(); $('#monthMenu').hidden = false; $('#monthBtn').setAttribute('aria-expanded', 'true'); } else closeMonthMenu();
+};
+document.addEventListener('click', e => { if (!$('#monthMenu').hidden && !e.target.closest('#monthMenu')) closeMonthMenu(); });
+
+function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+$('#download').onclick = () => {
+  const rows = visibleEntries().slice().sort((a, b) => a.date.localeCompare(b.date) || a.row - b.row);
+  const lines = [['Date', 'Amount', 'Category', 'Sub-category', 'Type', 'Payment mode', 'Note']];
+  rows.forEach(e => lines.push([e.date, e.amount, e.category, e.sub, e.type, e.mode, e.note]));
+  lines.push(['Total', rows.reduce((a, e) => a + e.amount, 0), '', '', '', '', '']);
+  const csv = '\ufeff' + lines.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const name = sumView + '-expenses-' + MONTHS[sumM - 1].slice(0, 3) + '-' + sumY + '.csv';
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = el('a', { href: url, download: name }); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const t = $('#toast'); t.innerHTML = CHECK + '<span>Downloaded ' + esc(name) + '</span>'; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3000);
+};
 
 // ---------- setup ----------
 function openSetup() {
-  stopRec(); state = 'setup';
+  stopRec(); stopCountdown(); closeSheet(); state = 'setup';
   $('#url').value = store.get('exp_url'); $('#pin').value = store.get('exp_pin');
   $('#setupErr').hidden = true; show('setup');
 }
 function saveSetup() {
-  const url = $('#url').value.trim(), pin = $('#pin').value.trim();
-  const err = $('#setupErr');
+  const url = $('#url').value.trim(), pin = $('#pin').value.trim(), err = $('#setupErr');
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { err.textContent = 'The URL should start with https://script.google.com and end with /exec.'; err.hidden = false; return; }
   if (!pin) { err.textContent = 'Enter your PIN.'; err.hidden = false; return; }
   store.set('exp_url', url); store.set('exp_pin', pin);
@@ -312,17 +684,18 @@ $('#mic').onclick = () => { if (state === 'listening' && rec) rec.stop(); else l
 $('#typeBtn').onclick = showType;
 $('#typeGo').onclick = () => { const t = $('#typeInput').value.trim(); if (t) read(t); };
 $('#typeInput').onkeydown = e => { if (e.key === 'Enter') $('#typeGo').click(); };
-$('#amount').oninput = validate;
 $('#save').onclick = save;
 $('#again').onclick = listen;
 $('#another').onclick = listen;
+$('#back').onclick = listen;
 $('#gear').onclick = openSetup;
 $('#saveSetup').onclick = saveSetup;
+document.querySelectorAll('[data-open-summary]').forEach(b => b.onclick = openSummary);
 
-// Reopening from the home screen starts listening again
+// Reopening from the home screen starts listening again; leaving the app stops listening and the countdown
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && configured() && (state === 'idle' || state === 'saved')) listen();
-  if (document.visibilityState === 'hidden' && state === 'listening') { stopRec(); state = 'idle'; }
+  if (document.visibilityState === 'hidden') { if (state === 'listening') { stopRec(); state = 'home'; } stopCountdown(); return; }
+  if (configured() && (state === 'home' || state === 'saved')) listen();
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
