@@ -300,6 +300,7 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
     <label class="field"><span>PIN</span><input class="text" id="pin" type="password" autocomplete="off"></label>
     <p class="error" id="setupErr" hidden></p>
     <div class="actions"><button class="btn-neon" id="saveSetup" style="flex: 1">Save and start</button></div>
+    <p class="muted" style="margin: 1.5rem 0 0; font-size: .9rem">App version <span id="appVer"></span><br><span id="swVer"></span></p>
   </section>
 </main>
 
@@ -325,6 +326,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
+const APP_VERSION = '3.1', APP_DATE = '29 Nov 2026';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -826,6 +828,14 @@ function openSetup() {
   stopRec(); stopCountdown(); closeSheet(); state = 'setup';
   $('#url').value = store.get('exp_url'); $('#pin').value = store.get('exp_pin');
   $('#setupErr').hidden = true; show('setup');
+  $('#appVer').textContent = APP_VERSION + ', updated ' + APP_DATE;
+  const sv = $('#swVer');
+  const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!c) { sv.textContent = 'Background sender not running yet. Close and reopen the app.'; return; }
+  sv.textContent = 'Background sender: checking…';
+  c.postMessage('version');
+  clearTimeout(openSetup.t);
+  openSetup.t = setTimeout(() => { if (/checking/.test(sv.textContent)) sv.textContent = 'Background sender is an older version. Close and reopen the app.'; }, 1500);
 }
 function saveSetup() {
   const url = $('#url').value.trim(), pin = $('#pin').value.trim(), err = $('#setupErr');
@@ -850,7 +860,13 @@ $('#saveSetup').onclick = saveSetup;
 document.querySelectorAll('[data-open-summary]').forEach(b => b.onclick = openSummary);
 $('#pending').onclick = () => { $('#pendingSub').textContent = 'Sending…'; requestSync(); flushOutbox(); };
 window.addEventListener('online', () => flushOutbox());
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data === 'outbox-changed') { renderPending(); updateSavedStatus(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
+  if (ev.data === 'outbox-changed') { renderPending(); updateSavedStatus(); }
+  if (ev.data && ev.data.type === 'version') {
+    $('#swVer').textContent = ev.data.version === APP_VERSION ? 'Background sender ' + ev.data.version + ', up to date'
+      : 'Background sender ' + ev.data.version + '. Close and reopen the app to update it.';
+  }
+});
 
 // Reopening from the home screen starts listening again; leaving the app stops listening and the countdown
 document.addEventListener('visibilitychange', () => {

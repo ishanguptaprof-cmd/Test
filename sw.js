@@ -1,6 +1,8 @@
-// Expense app service worker (v3): passes through this site's files and sends saved entries
+// Expense app service worker: passes through this site's files and sends saved entries
 // to your sheet in the background, even after the app is closed or the phone is locked.
+const VERSION = '3.1';
 self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('message', e => { if (e.data === 'version' && e.source) e.source.postMessage({ type: 'version', version: VERSION }); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
