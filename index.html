@@ -143,6 +143,15 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .recent-row .amt { font: 500 1.1rem/1.2 var(--display); }
 .sum-state { color: var(--muted); padding: 2rem 0; }
 
+.recent-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border-radius: .5rem; transition: background-color .15s; }
+.recent-row.pressing { background: rgba(47, 155, 255, 0.08); }
+.recent-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.recent-hint { color: var(--muted); font-size: .85rem; }
+.see-all { align-self: flex-start; color: var(--neon-text); text-decoration: underline; text-underline-offset: 4px; padding: .75rem 0; }
+.btn-danger { border: 2px solid var(--warn); color: var(--warn); border-radius: 1rem; min-height: 3.25rem; font-weight: 600; flex: 1; }
+.btn-plain { border: 1.5px solid var(--line); border-radius: 1rem; min-height: 3.25rem; font-weight: 600; flex: 1; }
+.del-what { margin: 0; font: 500 1.2rem/1.35 var(--display); }
+
 /* setup */
 .setup h2 { font: 700 1.9rem/1.1 var(--display); margin: 1rem 0 .5rem; }
 .setup p { color: var(--muted); margin: 0 0 1.25rem; }
@@ -264,8 +273,11 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
       </div>
       <h3>By category</h3>
       <div class="cats" id="cats"></div>
-      <h3>Recent</h3>
-      <div id="recent"></div>
+      <div style="display: flex; flex-direction: column; gap: .25rem">
+        <div class="recent-head"><h3 id="recentTitle">Recent</h3><span class="recent-hint">Long-press to delete</span></div>
+        <div id="recent"></div>
+        <button class="see-all" id="seeAll" hidden></button>
+      </div>
     </div>
   </section>
 
@@ -544,7 +556,7 @@ function apply(field, value) {
   closeSheet(); renderReview(); next();
 }
 
-$('#scrim').onclick = closeSheet;
+$('#scrim').onclick = () => { if (Date.now() - sheetOpenedAt > 400) closeSheet(); };
 $('#sheetClose').onclick = closeSheet;
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => openSheet(b.dataset.f));
 
@@ -570,7 +582,7 @@ async function save() {
 
 // ---------- summary ----------
 const monthCache = {};
-let sumY, sumM, sumView = 'All', sumEntries = [], toastTimer = null;
+let sumY, sumM, sumView = 'All', sumEntries = [], toastTimer = null, showAll = false, sheetOpenedAt = 0;
 
 function openSummary() {
   stopRec(); stopCountdown(); closeSheet();
@@ -622,11 +634,64 @@ function renderSummary() {
   if (!keys.length) cats.appendChild(el('p', { className: 'muted' }, 'Nothing here for ' + sumView.toLowerCase() + '.'));
 
   const recent = $('#recent'); recent.innerHTML = '';
-  shown.slice().sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row).slice(0, 5).forEach(e => {
-    recent.appendChild(el('div', { className: 'recent-row' },
+  const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
+  (showAll ? sorted : sorted.slice(0, 5)).forEach(e => {
+    const row = el('div', { className: 'recent-row' },
       '<div><span>' + esc(e.sub || e.category) + '</span><span class="sub2">' + esc(e.category) + ', ' + esc(e.type.toLowerCase()) + '</span></div>' +
-      '<div><span class="amt">' + inr(e.amount) + '</span><span class="sub2">' + dayLabel(e.date) + '</span></div>'));
+      '<div><span class="amt">' + inr(e.amount) + '</span><span class="sub2">' + dayLabel(e.date) + '</span></div>');
+    longPress(row, () => openDelete(e));
+    recent.appendChild(row);
   });
+  $('#recentTitle').textContent = showAll ? 'All entries' : 'Recent';
+  const more = $('#seeAll');
+  more.hidden = sorted.length <= 5;
+  more.textContent = showAll ? 'Show fewer' : 'See all ' + sorted.length;
+}
+$('#seeAll').onclick = () => { showAll = !showAll; renderSummary(); };
+
+// ---------- delete ----------
+function longPress(node, fn) {
+  let t = null, sx = 0, sy = 0;
+  const cancel = () => { clearTimeout(t); t = null; node.classList.remove('pressing'); };
+  node.addEventListener('pointerdown', e => {
+    sx = e.clientX; sy = e.clientY; node.classList.add('pressing');
+    t = setTimeout(() => { t = null; node.classList.remove('pressing'); if (navigator.vibrate) navigator.vibrate(20); fn(); }, 550);
+  });
+  node.addEventListener('pointermove', e => { if (t && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => node.addEventListener(ev, cancel));
+  node.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function openDelete(e) {
+  sheetField = 'delete'; sheetOpenedAt = Date.now();
+  $('#sheetTitle').textContent = 'Delete this expense?';
+  const body = $('#sheetBody'); body.innerHTML = '';
+  const what = el('p', { className: 'del-what' }, esc(inr(e.amount) + ', ' + (e.sub ? e.sub + ', ' : '') + e.category + ', ' + e.type.toLowerCase() + ', ' + dayLabel(e.date, true).toLowerCase()));
+  const err = el('p', { className: 'error' }); err.hidden = true;
+  const row = el('div', { className: 'sheet-row' });
+  row.style.marginTop = '.5rem';
+  const cancel = el('button', { className: 'btn-plain', type: 'button' }, 'Cancel');
+  const del = el('button', { className: 'btn-danger', type: 'button' }, 'Delete');
+  cancel.onclick = closeSheet;
+  del.onclick = async () => {
+    del.disabled = cancel.disabled = true; del.textContent = 'Deleting…'; err.hidden = true;
+    try {
+      await call({ action: 'delete', row: e.row, date: e.date, amount: e.amount, logged: e.logged, category: e.category, sub: e.sub });
+      const key = sumY + '-' + String(sumM).padStart(2, '0');
+      monthCache[key] = (monthCache[key] || []).filter(x => x !== e);
+      sumEntries = monthCache[key];
+      closeSheet(); renderSummary();
+      const t = $('#toast'); t.innerHTML = CHECK + '<span>Deleted ' + esc(inr(e.amount) + (e.sub ? ', ' + e.sub : '')) + '. It’s in the Deleted tab of your sheet.</span>'; t.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000);
+    } catch (x) {
+      err.textContent = x.message; err.hidden = false;
+      del.disabled = cancel.disabled = false; del.textContent = 'Delete';
+    }
+  };
+  row.append(cancel, del);
+  body.append(what, err, row);
+  $('#sheetNote').textContent = 'It moves to the Deleted tab in your sheet, so you can restore it.';
+  $('#sheetWrap').hidden = false;
 }
 function visibleEntries() { return sumEntries.filter(e => sumView === 'All' || e.type === sumView); }
 
@@ -637,7 +702,7 @@ function buildMonthMenu() {
     const y = d.getFullYear(), m = d.getMonth() + 1;
     const b = el('button', { type: 'button' }, MONTHS[m - 1] + ' ' + y);
     b.setAttribute('aria-current', String(y === sumY && m === sumM));
-    b.onclick = () => { sumY = y; sumM = m; closeMonthMenu(); loadMonth(); };
+    b.onclick = () => { sumY = y; sumM = m; showAll = false; closeMonthMenu(); loadMonth(); };
     menu.appendChild(b);
     d.setMonth(d.getMonth() - 1);
   }
