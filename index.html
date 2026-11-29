@@ -83,7 +83,7 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .square { width: 3.75rem; flex: none; color: var(--ink); }
 .save { flex: 1; position: relative; overflow: hidden; }
 .drain { position: absolute; inset: 0; background: rgba(47, 155, 255, 0.2); transform-origin: left center; display: none; }
-.drain.run { display: block; animation: drain 3s linear forwards; }
+.drain.run { display: block; animation: drain 5s linear forwards; }
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .save-label { position: relative; display: inline-flex; align-items: center; gap: .5rem; }
 
@@ -438,7 +438,7 @@ function setVal(sel, value, placeholder, required) {
 function startCountdown() {
   clearInterval(cdTimer);
   if (missing() || state !== 'review') { counting = false; renderSave(); return; }
-  counting = true; cdLeft = 3;
+  counting = true; cdLeft = 5;
   const d = $('#drain'); d.classList.remove('run'); void d.offsetWidth; d.classList.add('run');
   renderSave();
   cdTimer = setInterval(() => {
@@ -472,7 +472,7 @@ function openSheet(field) {
   const isMissing = field === missing();
   const titles = { amount: 'Amount', category: 'Category', type: 'Office or personal', mode: 'Paid with', date: 'When', sub: 'Sub-category', note: 'Note' };
   $('#sheetTitle').textContent = titles[field] + (isMissing ? '?' : '');
-  $('#sheetNote').textContent = 'It saves 3 seconds after you pick.';
+  $('#sheetNote').textContent = 'It saves 5 seconds after you pick.';
   if (field === 'category') chipSheet(lists.Category, cur.category, v => apply('category', v), true);
   else if (field === 'type') chipSheet(lists.Type, cur.type, v => apply('type', v));
   else if (field === 'mode') chipSheet(lists.Mode, cur.mode, v => apply('mode', v));
@@ -514,7 +514,7 @@ function textSheet(value, mode, onDone, label) {
   input.onkeydown = e => { if (e.key === 'Enter') done.click(); };
   row.append(input, done);
   $('#sheetBody').appendChild(row);
-  $('#sheetNote').textContent = 'Tap ' + (label || 'Done') + ' and it saves 3 seconds later.';
+  $('#sheetNote').textContent = 'Tap ' + (label || 'Done') + ' and it saves 5 seconds later.';
   setTimeout(() => { input.focus(); input.select(); }, 60);
 }
 
