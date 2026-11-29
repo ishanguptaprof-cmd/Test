@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b55">
+<title>Expense</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e9efeb; --surface: #ffffff; --ink: #14201b; --muted: #56655e; --line: #cdd8d2;
+  --accent: #0f6b55; --accent-ink: #ffffff; --chip: #dde6e1; --warn: #a63d16;
+  --display: "Bricolage Grotesque", "Segoe UI", Roboto, system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111916; --surface: #1a2420; --ink: #e4ece8; --muted: #93a39b; --line: #2c3a34;
+    --accent: #5fbf9f; --accent-ink: #072a20; --chip: #24322c; --warn: #f0906a;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: inherit; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--body); -webkit-tap-highlight-color: transparent; }
+main { max-width: 30rem; margin: 0 auto; min-height: 100%; padding: 1rem 1.25rem 2rem; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.brand { font: 700 1.15rem/1 var(--display); letter-spacing: -0.01em; }
+.icon-btn { background: none; border: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.3rem; }
+
+/* listen view */
+.listen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.25rem; padding-bottom: 4rem; }
+.mic { width: 9.5rem; height: 9.5rem; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; position: relative; }
+.mic svg { width: 3.4rem; height: 3.4rem; }
+.mic.on::before, .mic.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: ring 1.6s ease-out infinite; }
+.mic.on::after { animation-delay: .8s; }
+@keyframes ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mic.on::before, .mic.on::after { animation: none; opacity: .5; transform: scale(1.15); } }
+.status { color: var(--muted); margin: 0; min-height: 1.5em; }
+.heard { font: 500 1.5rem/1.25 var(--display); margin: 0; min-height: 1.9em; max-width: 22rem; overflow-wrap: anywhere; }
+.link { background: none; border: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: .5rem; }
+.type-row { display: flex; gap: .5rem; width: 100%; max-width: 24rem; }
+.type-row input { flex: 1; }
+
+/* review view */
+.amount { display: flex; align-items: baseline; gap: .25rem; border-bottom: 2px solid var(--ink); padding: .5rem 0 .25rem; margin: .5rem 0 1.25rem; }
+.amount span { font: 500 2.4rem/1 var(--display); color: var(--muted); }
+.amount input { font: 700 3.6rem/1 var(--display); letter-spacing: -0.03em; border: 0; background: none; width: 100%; padding: 0; font-variant-numeric: tabular-nums; }
+.amount input:focus-visible { outline: none; }
+.amount:focus-within { border-color: var(--accent); }
+.group { margin: 0 0 1.1rem; }
+.group > p { margin: 0 0 .45rem; font-size: .9rem; color: var(--muted); }
+.group.missing > p { color: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { border: 1px solid transparent; background: var(--chip); border-radius: 999px; padding: .5rem .9rem; min-height: 2.5rem; font-size: .95rem; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.chip.add { background: none; border-color: var(--line); color: var(--muted); }
+.field { display: block; margin: 0 0 1rem; }
+.field span { display: block; font-size: .9rem; color: var(--muted); margin-bottom: .3rem; }
+input.text { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; min-height: 2.9rem; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.hint { font-size: .9rem; color: var(--muted); margin: -.25rem 0 1rem; }
+.heard-small { font-size: .9rem; color: var(--muted); margin: 0 0 .25rem; }
+.actions { position: sticky; bottom: 0; background: var(--bg); padding: .75rem 0 calc(.5rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: .6rem; margin-top: auto; }
+.primary { flex: 1; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: .8rem; min-height: 3.4rem; font-weight: 600; font-size: 1.05rem; }
+.primary:disabled { opacity: .45; }
+.secondary { background: none; border: 1px solid var(--line); border-radius: .8rem; min-height: 3.4rem; padding: 0 1rem; }
+.error { color: var(--warn); }
+
+/* saved view */
+.saved { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .75rem; padding-bottom: 4rem; }
+.saved h2 { font: 700 2.6rem/1.05 var(--display); margin: 0; letter-spacing: -0.02em; }
+.saved p { margin: 0; color: var(--muted); }
+
+/* setup view */
+.setup h2 { font: 700 1.8rem/1.1 var(--display); margin: 1rem 0 .5rem; }
+.setup p { color: var(--muted); margin: 0 0 1.25rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <span class="brand">Expense</span>
+    <button class="icon-btn" id="gear" aria-label="Settings">⚙️</button>
+  </div>
+
+  <!-- Listen -->
+  <section class="listen" data-view="listen">
+    <button class="mic" id="mic" aria-label="Speak your expense">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+    </button>
+    <p class="heard" id="heard" aria-live="polite"></p>
+    <p class="status" id="status">Starting…</p>
+    <button class="link" id="typeBtn">Type instead</button>
+    <div class="type-row" id="typeRow" hidden>
+      <input class="text" id="typeInput" placeholder="2000 google ads office card" autocomplete="off">
+      <button class="secondary" id="typeGo">Read</button>
+    </div>
+  </section>
+
+  <!-- Review -->
+  <section data-view="review" hidden style="display:flex;flex-direction:column;flex:1">
+    <p class="heard-small" id="heardSmall"></p>
+    <label class="amount"><span>₹</span><input id="amount" inputmode="decimal" aria-label="Amount" autocomplete="off"></label>
+    <div class="group" id="gCategory"><p>Category</p><div class="chips" id="cCategory"></div></div>
+    <label class="field"><span>Sub-category</span><input class="text" id="sub" autocomplete="off"></label>
+    <p class="hint" id="learnHint" hidden></p>
+    <div class="group" id="gType"><p>Office or personal</p><div class="chips" id="cType"></div></div>
+    <div class="group" id="gMode"><p>Paid with</p><div class="chips" id="cMode"></div></div>
+    <div class="row">
+      <label class="field"><span>Note</span><input class="text" id="note" autocomplete="off"></label>
+      <label class="field"><span>Date</span><input class="text" id="date" type="date"></label>
+    </div>
+    <p class="error" id="reviewErr" hidden></p>
+    <div class="actions">
+      <button class="secondary" id="again">Speak again</button>
+      <button class="primary" id="save">Save expense</button>
+    </div>
+  </section>
+
+  <!-- Saved -->
+  <section class="saved" data-view="saved" hidden>
+    <h2 id="savedAmt"></h2>
+    <p id="savedWhat"></p>
+    <button class="primary" id="another" style="flex:0;padding:0 2rem;margin-top:1.5rem">Add another</button>
+  </section>
+
+  <!-- Setup -->
+  <section class="setup" data-view="setup" hidden>
+    <h2>Connect your sheet</h2>
+    <p>Paste your Apps Script web app URL and PIN. They stay on this phone only.</p>
+    <label class="field"><span>Script URL</span><input class="text" id="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label class="field"><span>PIN</span><input class="text" id="pin" type="password" autocomplete="off"></label>
+    <p class="error" id="setupErr" hidden></p>
+    <div class="actions"><button class="primary" id="saveSetup">Save and start</button></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let state = 'idle', rec = null, lists = { Category: [], Type: [], Mode: [] }, pick = {}, learn = '', heardText = '';
+
+function show(view) { document.querySelectorAll('[data-view]').forEach(el => el.hidden = el.dataset.view !== view); }
+function setStatus(t, isErr) { const s = $('#status'); s.textContent = t; s.classList.toggle('error', !!isErr); }
+function ymd(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function configured() { return store.get('exp_url') && store.get('exp_pin'); }
+
+// ---------- server ----------
+async function call(body) {
+  body.pin = store.get('exp_pin');
+  let res, d;
+  try { res = await fetch(store.get('exp_url'), { method: 'POST', body: JSON.stringify(body) }); }
+  catch (e) { throw new Error('Can’t reach your script. Check the URL in ⚙️ and that access is set to Anyone.'); }
+  try { d = await res.json(); }
+  catch (e) { throw new Error('Your script sent an unexpected reply. Check the URL in ⚙️.'); }
+  if (d.error) throw new Error(d.error === 'Wrong PIN' ? 'Wrong PIN. Fix it in ⚙️.' : d.error);
+  return d;
+}
+
+// ---------- listening ----------
+function stopRec() { if (rec) { rec.onend = rec.onerror = rec.onresult = null; try { rec.abort(); } catch (e) {} rec = null; } }
+
+function listen() {
+  stopRec();
+  show('listen');
+  $('#heard').textContent = '';
+  if (!SR) { setStatus('Voice isn’t available in this browser. Type instead.', true); showType(); return; }
+  state = 'listening';
+  setStatus('Listening…');
+  $('#mic').classList.add('on');
+  let finalText = '', interim = '';
+  rec = new SR();
+  rec.lang = 'en-IN'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.onresult = ev => {
+    finalText = ''; interim = '';
+    for (const r of ev.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    $('#heard').textContent = (finalText + ' ' + interim).trim();
+  };
+  rec.onerror = ev => {
+    $('#mic').classList.remove('on'); state = 'idle';
+    const msg = ev.error === 'not-allowed' ? 'Allow the microphone for this page, then tap the mic.'
+      : ev.error === 'no-speech' ? 'Didn’t hear anything. Tap the mic and speak.'
+      : ev.error === 'network' ? 'Voice needs internet. Check your connection and tap the mic.'
+      : 'Voice stopped (' + ev.error + '). Tap the mic to try again.';
+    setStatus(msg, ev.error !== 'no-speech');
+  };
+  rec.onend = () => {
+    $('#mic').classList.remove('on');
+    if (state !== 'listening') return;
+    const text = (finalText || $('#heard').textContent).trim();
+    if (text) read(text); else { state = 'idle'; setStatus('Tap the mic and speak.'); }
+  };
+  try { rec.start(); } catch (e) { $('#mic').classList.remove('on'); state = 'idle'; setStatus('Tap the mic and speak.'); }
+}
+
+function showType() { $('#typeRow').hidden = false; $('#typeBtn').hidden = true; $('#typeInput').focus(); }
+
+// ---------- review ----------
+async function read(text) {
+  stopRec();
+  state = 'reading'; heardText = text;
+  show('listen'); $('#heard').textContent = text; setStatus('Reading…');
+  try {
+    const d = await call({ action: 'parse', text });
+    lists = d.lists || lists;
+    fillReview(d);
+    state = 'review'; show('review');
+  } catch (e) { state = 'idle'; setStatus(e.message, true); }
+}
+
+function chips(field, allowNew) {
+  const box = $('#c' + field);
+  box.innerHTML = '';
+  lists[field].forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = v;
+    b.setAttribute('aria-pressed', String(pick[field] === v));
+    b.onclick = () => { pick[field] = v; chips(field, allowNew); validate(); };
+    box.appendChild(b);
+  });
+  if (allowNew) {
+    const n = document.createElement('button');
+    n.className = 'chip add'; n.type = 'button'; n.textContent = '+ New';
+    n.onclick = () => {
+      const v = (prompt('New category name') || '').trim();
+      if (!v) return;
+      if (!lists[field].includes(v)) lists[field].push(v);
+      pick[field] = v; chips(field, allowNew); validate();
+    };
+    box.appendChild(n);
+  }
+}
+
+function fillReview(d) {
+  pick = { Category: d.category || '', Type: d.type || '', Mode: d.mode || '' };
+  learn = d.category ? '' : (d.learn || '');
+  $('#heardSmall').textContent = '“' + heardText + '”';
+  $('#amount').value = d.amount || '';
+  $('#sub').value = d.sub || '';
+  $('#note').value = d.note || '';
+  const day = new Date(); if (d.yesterday) day.setDate(day.getDate() - 1);
+  $('#date').value = ymd(day);
+  chips('Category', true); chips('Type', false); chips('Mode', false);
+  $('#reviewErr').hidden = true;
+  validate();
+}
+
+function validate() {
+  const amt = Number($('#amount').value);
+  const ok = amt > 0 && pick.Category && pick.Type && pick.Mode;
+  ['Category', 'Type', 'Mode'].forEach(f => $('#g' + f).classList.toggle('missing', !pick[f]));
+  const hint = $('#learnHint');
+  if (learn && pick.Category) { hint.textContent = 'I’ll file “' + learn + '” under ' + pick.Category + ' from now on.'; hint.hidden = false; }
+  else hint.hidden = true;
+  $('#save').disabled = !ok;
+}
+
+async function save() {
+  const btn = $('#save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const p = {
+    action: 'save', amount: $('#amount').value, category: pick.Category, sub: $('#sub').value.trim(),
+    type: pick.Type, mode: pick.Mode, note: $('#note').value.trim(), date: $('#date').value, learn: learn
+  };
+  try {
+    await call(p);
+    state = 'saved';
+    $('#savedAmt').textContent = '₹' + Number(p.amount).toLocaleString('en-IN');
+    $('#savedWhat').textContent = 'Saved to ' + p.category + (p.sub ? ' › ' + p.sub : '') + ', ' + p.type.toLowerCase() + ', ' + p.mode;
+    show('saved');
+  } catch (e) {
+    const err = $('#reviewErr'); err.textContent = e.message; err.hidden = false;
+    validate();
+  } finally { btn.textContent = 'Save expense'; }
+}
+
+// ---------- setup ----------
+function openSetup() {
+  stopRec(); state = 'setup';
+  $('#url').value = store.get('exp_url'); $('#pin').value = store.get('exp_pin');
+  $('#setupErr').hidden = true; show('setup');
+}
+function saveSetup() {
+  const url = $('#url').value.trim(), pin = $('#pin').value.trim();
+  const err = $('#setupErr');
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { err.textContent = 'The URL should start with https://script.google.com and end with /exec.'; err.hidden = false; return; }
+  if (!pin) { err.textContent = 'Enter your PIN.'; err.hidden = false; return; }
+  store.set('exp_url', url); store.set('exp_pin', pin);
+  listen();
+}
+
+// ---------- wiring ----------
+$('#mic').onclick = () => { if (state === 'listening' && rec) rec.stop(); else listen(); };
+$('#typeBtn').onclick = showType;
+$('#typeGo').onclick = () => { const t = $('#typeInput').value.trim(); if (t) read(t); };
+$('#typeInput').onkeydown = e => { if (e.key === 'Enter') $('#typeGo').click(); };
+$('#amount').oninput = validate;
+$('#save').onclick = save;
+$('#again').onclick = listen;
+$('#another').onclick = listen;
+$('#gear').onclick = openSetup;
+$('#saveSetup').onclick = saveSetup;
+
+// Reopening from the home screen starts listening again
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && configured() && (state === 'idle' || state === 'saved')) listen();
+  if (document.visibilityState === 'hidden' && state === 'listening') { stopRec(); state = 'idle'; }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (configured()) listen(); else openSetup();
+</script>
+</body>
+</html>
