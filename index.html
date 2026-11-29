@@ -141,7 +141,10 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .recent-row div:last-child { text-align: right; flex: none; }
 .recent-row .sub2 { color: var(--muted); font-size: .875rem; }
 .recent-row .amt { font: 500 1.1rem/1.2 var(--display); }
-.sum-state { color: var(--muted); padding: 2rem 0; }
+.sum-state { color: var(--muted); padding: 2rem 0 1rem; margin: 0; }
+.sum-state.error { color: var(--warn); }
+.sum-fresh { align-self: flex-start; color: var(--muted); font-size: .85rem; padding: .5rem 0 0; text-align: left; }
+.sum-fresh.err { color: var(--warn); text-decoration: underline; text-underline-offset: 3px; }
 
 .recent-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border-radius: .5rem; transition: background-color .15s; }
 .recent-row.pressing { background: rgba(47, 155, 255, 0.08); }
@@ -263,7 +266,11 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
       </button>
       <div class="month-menu" id="monthMenu" hidden></div>
     </div>
-    <p class="sum-state" id="sumState" hidden></p>
+    <button class="sum-fresh" id="sumFresh" hidden></button>
+    <div id="sumStateWrap" hidden>
+      <p class="sum-state" id="sumState"></p>
+      <button class="small-btn" id="sumRetry" hidden>Try again</button>
+    </div>
     <div class="sum-body" id="sumBody" hidden>
       <div><div class="total-label" id="totalLabel"></div><span class="total" id="total"></span></div>
       <div>
@@ -326,7 +333,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const APP_VERSION = '3.1', APP_DATE = '29 Nov 2026';
+const APP_VERSION = '3.3', APP_DATE = '29 Nov 2026', SW_NEEDED = '3.2';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -358,13 +365,23 @@ function el(tag, attrs, html) { const e = document.createElement(tag); Object.as
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // ---------- server ----------
-async function call(body) {
+async function call(body, ms) {
   body.pin = store.get('exp_pin');
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms || 25000) : null;
   let res, d;
-  try { res = await fetch(store.get('exp_url'), { method: 'POST', body: JSON.stringify(body) }); }
-  catch (e) { throw new Error('Can’t reach your script. Check the URL in ⚙️ and that access is set to Anyone.'); }
-  try { d = await res.json(); }
-  catch (e) { throw new Error('Your script sent an unexpected reply. Check the URL in ⚙️.'); }
+  try {
+    try { res = await fetch(store.get('exp_url'), { method: 'POST', body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }); }
+    catch (e) {
+      if (e.name === 'AbortError') throw new Error('Your sheet is taking too long to reply.');
+      throw new Error(navigator.onLine === false ? 'You’re offline.' : 'Can’t reach your script. Check the URL in ⚙️ and that access is set to Anyone.');
+    }
+    try { d = await res.json(); }
+    catch (e) {
+      if (e.name === 'AbortError') throw new Error('Your sheet is taking too long to reply.');
+      throw new Error('Your script sent an unexpected reply. Check the URL in ⚙️.');
+    }
+  } finally { clearTimeout(timer); }
   if (d.error) throw new Error(d.error === 'Wrong PIN' ? 'Wrong PIN. Fix it in ⚙️.' : d.error);
   return d;
 }
@@ -683,24 +700,65 @@ function openSummary() {
   if (sumY == null) { const n = new Date(); sumY = n.getFullYear(); sumM = n.getMonth() + 1; }
   loadMonth();
 }
+const monthAt = {};
+let loadSeq = 0;
+function readCache(k) { try { return JSON.parse(localStorage.getItem('exp_month_' + k) || 'null'); } catch (e) { return null; } }
+function writeCache(k) { try { localStorage.setItem('exp_month_' + k, JSON.stringify({ entries: monthCache[k], at: monthAt[k] })); } catch (e) {} }
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  const d = new Date(t); return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+}
+function setFresh(text, err) { const f = $('#sumFresh'); f.textContent = text; f.hidden = !text; f.classList.toggle('err', !!err); }
+function setSumState(text, err, retry) {
+  $('#sumStateWrap').hidden = !text; $('#sumState').textContent = text || '';
+  $('#sumState').classList.toggle('error', !!err); $('#sumRetry').hidden = !retry;
+  if (text) $('#sumBody').hidden = true;
+}
+
 async function loadMonth() {
   $('#monthTitle').textContent = MONTHS[sumM - 1] + ' ' + sumY;
   $('#monthShort').textContent = MONTHS[sumM - 1].slice(0, 3);
   $('#toast').hidden = true;
   const key = sumY + '-' + String(sumM).padStart(2, '0');
-  if (!monthCache[key]) {
-    $('#sumBody').hidden = true; const st = $('#sumState'); st.hidden = false; st.classList.remove('error'); st.textContent = 'Loading…';
-    try { monthCache[key] = (await call({ action: 'month', year: sumY, month: sumM })).entries || []; }
-    catch (e) { st.textContent = e.message; st.classList.add('error'); return; }
+  const seq = ++loadSeq;
+  let slowTimer = null;
+  let have = !!monthCache[key];
+  if (!have) { const c = readCache(key); if (c && c.entries) { monthCache[key] = c.entries; monthAt[key] = c.at; have = true; } }
+  if (have) { sumEntries = monthCache[key]; renderSummary(); setFresh('Updating…'); }
+  else {
+    setFresh(''); setSumState('Loading…');
+    // After 8 seconds, offer Try again while this request keeps waiting
+    slowTimer = setTimeout(() => {
+      if (seq === loadSeq && /^Loading/.test($('#sumState').textContent)) setSumState('Still loading… Google can take a few seconds to wake up.', false, true);
+    }, 8000);
   }
-  sumEntries = monthCache[key];
-  renderSummary();
+  const y = sumY, m = sumM;
+  try {
+    const d = await call({ action: 'month', year: y, month: m });
+    clearTimeout(slowTimer);
+    monthCache[key] = d.entries || []; monthAt[key] = Date.now(); writeCache(key);
+    if (key !== sumY + '-' + String(sumM).padStart(2, '0') || state !== 'summary') return;   // you moved on meanwhile
+    sumEntries = monthCache[key]; setFresh(''); renderSummary();
+  } catch (e) {
+    clearTimeout(slowTimer);
+    if (seq !== loadSeq) return;                 // a newer try is running
+    if (have) setFresh('Couldn’t update (' + e.message.replace(/\.$/, '') + '). Showing data from ' + ago(monthAt[key]) + '. Tap to try again.', true);
+    else setSumState(e.message, true, true);
+  }
 }
+$('#sumRetry').onclick = loadMonth;
+$('#sumFresh').onclick = () => { if ($('#sumFresh').classList.contains('err')) loadMonth(); };
+
 function renderSummary() {
-  const st = $('#sumState'), body = $('#sumBody');
+  try { drawSummary(); } catch (e) { setSumState('Something went wrong showing this month. ' + e.message, true, true); }
+}
+function drawSummary() {
+  const body = $('#sumBody');
   const mName = MONTHS[sumM - 1];
-  if (!sumEntries.length) { body.hidden = true; st.hidden = false; st.classList.remove('error'); st.textContent = 'No expenses in ' + mName + ' yet.'; return; }
-  st.hidden = true; body.hidden = false;
+  if (!sumEntries.length) { setSumState('No expenses in ' + mName + ' yet.'); return; }
+  setSumState(''); body.hidden = false;
   const office = sumEntries.filter(e => e.type === 'Office').reduce((a, e) => a + e.amount, 0);
   const personal = sumEntries.filter(e => e.type !== 'Office').reduce((a, e) => a + e.amount, 0);
   const shown = visibleEntries();
@@ -772,6 +830,7 @@ function openDelete(e) {
       await call({ action: 'delete', row: e.row, date: e.date, amount: e.amount, logged: e.logged, category: e.category, sub: e.sub });
       const key = sumY + '-' + String(sumM).padStart(2, '0');
       monthCache[key] = (monthCache[key] || []).filter(x => x !== e);
+      writeCache(key);
       sumEntries = monthCache[key];
       closeSheet(); renderSummary();
       const t = $('#toast'); t.innerHTML = CHECK + '<span>Deleted ' + esc(inr(e.amount) + (e.sub ? ', ' + e.sub : '')) + '. It’s in the Deleted tab of your sheet.</span>'; t.hidden = false;
@@ -863,7 +922,8 @@ window.addEventListener('online', () => flushOutbox());
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
   if (ev.data === 'outbox-changed') { renderPending(); updateSavedStatus(); }
   if (ev.data && ev.data.type === 'version') {
-    $('#swVer').textContent = ev.data.version === APP_VERSION ? 'Background sender ' + ev.data.version + ', up to date'
+    const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] > y[0] || (x[0] === y[0] && (x[1] || 0) >= (y[1] || 0)); };
+    $('#swVer').textContent = newer(ev.data.version, SW_NEEDED) ? 'Background sender ' + ev.data.version + ', up to date'
       : 'Background sender ' + ev.data.version + '. Close and reopen the app to update it.';
   }
 });
