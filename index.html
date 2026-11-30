@@ -164,6 +164,30 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .saved-status.ok { color: var(--neon-text); }
 .saved-status.wait { color: var(--warn); }
 
+
+/* plan + details */
+:root { --violet: #a77bff; --violet-text: #d8c8ff; }
+body[data-view="plan"] .top { display: none; }
+body[data-view="review"] #planBtn, body[data-view="setup"] #planBtn { display: none; }
+.top-icons { display: flex; align-items: center; gap: .25rem; margin-right: -.6rem; }
+.details-btn { align-self: flex-end; height: 2.125rem; padding: 0 .6rem 0 .75rem; margin-top: -.15rem; border-radius: 999px; border: 1.5px solid var(--violet); color: var(--violet-text); box-shadow: 0 0 10px rgba(167, 123, 255, .45), inset 0 0 6px rgba(167, 123, 255, .18); font-size: .875rem; font-weight: 600; display: inline-flex; align-items: center; gap: .25rem; }
+.details { display: flex; flex-direction: column; gap: 1.75rem; }
+.tabs { display: flex; gap: .5rem; margin: 1rem 0 1.25rem; }
+.tabs .chip { flex: 1; justify-content: center; background: none; border: 1.5px solid var(--line); min-height: 2.9rem; }
+.tabs .chip[aria-selected="true"] { border: 2px solid var(--neon); color: var(--neon-text); box-shadow: var(--glow); text-shadow: var(--tglow); font-weight: 600; }
+.plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .4rem; color: var(--muted); font-size: .95rem; }
+.plan-head button { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: .5rem 0 .5rem .5rem; font-size: .9rem; }
+.plan-item { display: flex; align-items: center; gap: .9rem; width: 100%; text-align: left; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.plan-item .box { width: 1.625rem; height: 1.625rem; flex: none; border-radius: .5rem; border: 2px solid var(--line); display: grid; place-items: center; color: transparent; }
+.plan-item[aria-pressed="true"] .box { border-color: var(--neon); color: var(--neon-text); box-shadow: 0 0 10px rgba(47, 155, 255, .5); }
+.plan-item[aria-pressed="true"] .task { color: var(--muted); }
+.plan-item span.txt { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.plan-item .task { font-size: 1.05rem; }
+.plan-item .how, .fraud-row .how { color: var(--muted); font-size: .875rem; }
+.fraud-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.fraud-row div { display: flex; flex-direction: column; gap: .1rem; }
+.call { min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 2px solid var(--warn); color: var(--warn); text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .95rem; flex: none; }
+
 /* setup */
 .setup h2 { font: 700 1.9rem/1.1 var(--display); margin: 1rem 0 .5rem; }
 .setup p { color: var(--muted); margin: 0 0 1.25rem; }
@@ -181,9 +205,14 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 <main>
   <div class="top">
     <span class="brand">Expense</span>
+    <div class="top-icons">
+    <button class="icon-btn" id="planBtn" aria-label="Plan">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>
+    </button>
     <button class="icon-btn" id="gear" aria-label="Settings">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
+    </div>
   </div>
 
   <!-- Home -->
@@ -287,16 +316,35 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
           </button>
         </div>
+        <button class="details-btn" id="detailsBtn" aria-expanded="false">Details
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="detailsChev" d="M6 9l6 6 6-6"/></svg>
+        </button>
         <div class="toast" id="toast" role="status" hidden></div>
       </div>
-      <h3>By category</h3>
-      <div class="cats" id="cats"></div>
+      <div class="details" id="details" hidden>
+        <div style="display: flex; flex-direction: column; gap: 1.1rem"><h3>By category</h3><div class="cats" id="cats"></div></div>
+        <div style="display: flex; flex-direction: column; gap: 1.1rem"><h3>By payment mode</h3><div class="cats" id="modes"></div></div>
+      </div>
       <div style="display: flex; flex-direction: column; gap: .25rem">
         <div class="recent-head"><h3 id="recentTitle">Recent</h3><span class="recent-hint">Long-press to delete</span></div>
         <div id="recent"></div>
         <button class="see-all" id="seeAll" hidden></button>
       </div>
     </div>
+  </section>
+
+  <!-- Plan -->
+  <section data-view="plan" hidden>
+    <div class="sum-top">
+      <div class="sum-title">
+        <button class="icon-btn" id="planBack" aria-label="Back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span>Plan</span>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" id="planTabs"></div>
+    <div id="planBody"></div>
   </section>
 
   <!-- Setup -->
@@ -333,7 +381,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const APP_VERSION = '3.3', APP_DATE = '29 Nov 2026', SW_NEEDED = '3.2';
+const APP_VERSION = '3.4', APP_DATE = '29 Nov 2026', SW_NEEDED = '3.2';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -692,11 +740,11 @@ async function save() {
 
 // ---------- summary ----------
 const monthCache = {};
-let sumY, sumM, sumView = 'All', sumEntries = [], toastTimer = null, showAll = false, sheetOpenedAt = 0;
+let sumY, sumM, sumView = 'All', sumEntries = [], toastTimer = null, showAll = false, sheetOpenedAt = 0, detailsOpen = false;
 
 function openSummary() {
   stopRec(); stopCountdown(); closeSheet();
-  state = 'summary'; show('summary');
+  state = 'summary'; show('summary'); detailsOpen = false;
   if (sumY == null) { const n = new Date(); sumY = n.getFullYear(); sumM = n.getMonth() + 1; }
   loadMonth();
 }
@@ -776,19 +824,26 @@ function drawSummary() {
     f.appendChild(b);
   });
 
-  const totals = {};
-  shown.forEach(e => { totals[e.category] = (totals[e.category] || 0) + e.amount; });
-  const keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
-  const max = Math.max(1, ...keys.map(k => totals[k]));
-  const cats = $('#cats'); cats.innerHTML = '';
-  keys.forEach(k => cats.appendChild(el('div', {}, '<div class="cat-top"><span>' + esc(k) + '</span><span>' + inr(totals[k]) + '</span></div><div class="cat-bar"><div style="width:' + Math.round(totals[k] / max * 100) + '%"></div></div>')));
-  if (!keys.length) cats.appendChild(el('p', { className: 'muted' }, 'Nothing here for ' + sumView.toLowerCase() + '.'));
+  const bars = (box, field) => {
+    const totals = {};
+    shown.forEach(e => { const k = e[field] || 'Not set'; totals[k] = (totals[k] || 0) + e.amount; });
+    const keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+    const max = Math.max(1, ...keys.map(k => totals[k]));
+    box.innerHTML = '';
+    keys.forEach(k => box.appendChild(el('div', {}, '<div class="cat-top"><span>' + esc(k) + '</span><span>' + inr(totals[k]) + '</span></div><div class="cat-bar"><div style="width:' + Math.round(totals[k] / max * 100) + '%"></div></div>')));
+    if (!keys.length) box.appendChild(el('p', { className: 'muted' }, 'Nothing here for ' + sumView.toLowerCase() + '.'));
+  };
+  bars($('#cats'), 'category');
+  bars($('#modes'), 'mode');
+  $('#details').hidden = !detailsOpen;
+  $('#detailsBtn').setAttribute('aria-expanded', String(detailsOpen));
+  $('#detailsChev').setAttribute('d', detailsOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6');
 
   const recent = $('#recent'); recent.innerHTML = '';
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row);
   (showAll ? sorted : sorted.slice(0, 5)).forEach(e => {
     const row = el('div', { className: 'recent-row' },
-      '<div><span>' + esc(e.sub || e.category) + '</span><span class="sub2">' + esc(e.category) + ', ' + esc(e.type.toLowerCase()) + '</span></div>' +
+      '<div><span>' + esc(e.sub || e.category) + '</span><span class="sub2">' + esc(e.category) + ', ' + esc(e.type.toLowerCase()) + (e.mode ? ', ' + esc(e.mode) : '') + '</span></div>' +
       '<div><span class="amt">' + inr(e.amount) + '</span><span class="sub2">' + dayLabel(e.date) + '</span></div>');
     longPress(row, () => openDelete(e));
     recent.appendChild(row);
@@ -799,6 +854,7 @@ function drawSummary() {
   more.textContent = showAll ? 'Show fewer' : 'See all ' + sorted.length;
 }
 $('#seeAll').onclick = () => { showAll = !showAll; renderSummary(); };
+$('#detailsBtn').onclick = () => { detailsOpen = !detailsOpen; renderSummary(); };
 
 // ---------- delete ----------
 function longPress(node, fn) {
@@ -881,6 +937,77 @@ $('#download').onclick = () => {
   const t = $('#toast'); t.innerHTML = CHECK + '<span>Downloaded ' + esc(name) + '</span>'; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3000);
 };
+
+
+// ---------- plan ----------
+const PLAN = {
+  month: { label: 'Monthly', items: [
+    ['m1', 'Account statement', 'WhatsApp Banking, both accounts'],
+    ['m2', 'FD statement', 'Ask bank manager to email'],
+    ['m3', 'Pay credit card bill', 'PayZapp with debit card'],
+    ['m4', 'Send money to family', 'PayZapp wallet to bank transfer'] ] },
+  travel: { label: 'Travel', items: [
+    ['t1', 'Change credit card limits', 'MyCards'],
+    ['t2', 'Change debit card limits', 'MyCards'],
+    ['t3', 'Email notifications are on', 'Bank branch'],
+    ['t4', 'Enable your secondary card', 'YES'],
+    ['t5', 'Enable your secondary net banking', 'YES'] ] },
+  fraud: { label: 'Fraud', items: [
+    ['f1', 'Block a card', '+91 22 6160 6160'],
+    ['f2', 'Report fraud', '+91 22 6160 6160'] ], phone: '+912261606160' }
+};
+function planState() {
+  let st; try { st = JSON.parse(localStorage.getItem('exp_plan') || '{}'); } catch (e) { st = {}; }
+  const period = ymd(new Date()).slice(0, 7);
+  st.month = st.month && st.month.period === period ? st.month : { period, done: {} };   // fresh every month
+  st.travel = st.travel || { done: {} };
+  return st;
+}
+function savePlan(st) { try { localStorage.setItem('exp_plan', JSON.stringify(st)); } catch (e) {} }
+
+function openPlan() {
+  stopRec(); stopCountdown(); closeSheet();
+  state = 'plan'; show('plan'); renderPlan();
+}
+function renderPlan() {
+  const tab = store.get('exp_plan_tab') || 'month';
+  const tabs = $('#planTabs'); tabs.innerHTML = '';
+  Object.keys(PLAN).forEach(k => {
+    const b = el('button', { className: 'chip', type: 'button' }, PLAN[k].label);
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab));
+    b.onclick = () => { store.set('exp_plan_tab', k); renderPlan(); };
+    tabs.appendChild(b);
+  });
+  const body = $('#planBody'); body.innerHTML = '';
+  if (tab === 'fraud') {
+    body.appendChild(el('div', { className: 'plan-head' }, '<span>Call your bank right away</span>'));
+    PLAN.fraud.items.forEach(([id, task, how]) => body.appendChild(el('div', { className: 'fraud-row' },
+      '<div><span class="task">' + esc(task) + '</span><span class="how">' + esc(how) + '</span></div>' +
+      '<a class="call" href="tel:' + PLAN.fraud.phone + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call</a>')));
+    return;
+  }
+  const st = planState(), sec = st[tab], items = PLAN[tab].items;
+  const n = items.filter(i => sec.done[i[0]]).length;
+  const head = el('div', { className: 'plan-head' });
+  head.appendChild(el('span', {}, tab === 'month'
+    ? esc(MONTHS[new Date().getMonth()]) + ': ' + n + ' of ' + items.length + ' done. Starts fresh on the 1st.'
+    : 'This trip: ' + n + ' of ' + items.length + ' done'));
+  if (tab === 'travel') {
+    const r = el('button', { type: 'button' }, 'New trip');
+    r.onclick = () => { st.travel = { done: {} }; savePlan(st); renderPlan(); };
+    head.appendChild(r);
+  }
+  body.appendChild(head);
+  items.forEach(([id, task, how]) => {
+    const b = el('button', { className: 'plan-item', type: 'button' },
+      '<span class="box">' + CHECK + '</span><span class="txt"><span class="task">' + esc(task) + '</span><span class="how">' + esc(how) + '</span></span>');
+    b.setAttribute('aria-pressed', String(!!sec.done[id]));
+    b.onclick = () => { if (sec.done[id]) delete sec.done[id]; else sec.done[id] = true; savePlan(st); renderPlan(); };
+    body.appendChild(b);
+  });
+}
+$('#planBtn').onclick = openPlan;
+$('#planBack').onclick = listen;
 
 // ---------- setup ----------
 function openSetup() {
