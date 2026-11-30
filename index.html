@@ -134,7 +134,7 @@ section[data-view] { flex: 1; display: flex; flex-direction: column; }
 .sum-body h3 { margin: 0; font: 700 1.25rem/1.2 var(--display); }
 .cats { display: flex; flex-direction: column; gap: 1.1rem; }
 .cat-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .45rem; }
-.cat-top span:last-child { font: 500 1.1rem/1 var(--display); }
+.cat-top > span:last-child { font: 500 1.1rem/1 var(--display); }
 .cat-bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .cat-bar div { height: 6px; border-radius: 3px; background: var(--neon); box-shadow: 0 0 8px rgba(47, 155, 255, .55); }
 .recent-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
@@ -175,7 +175,15 @@ body[data-view="review"] #planBtn, body[data-view="setup"] #planBtn { display: n
 .sum-actions { display: flex; align-items: center; gap: .5rem; }
 .sum-actions .dl { margin-left: 0; }
 .month-btn { padding: 0 .6rem; }
-.details { display: flex; flex-direction: column; gap: 1.75rem; }
+.details { display: flex; flex-direction: column; gap: .75rem; margin-top: -.75rem; }
+.bd-card { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: .875rem 1rem 1rem; display: flex; flex-direction: column; gap: .75rem; }
+.bd-label { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
+.bd-label svg { color: var(--neon-text); }
+.bd-card .cats { gap: .75rem; }
+.bd-card .cat-top { font-size: .95rem; margin-bottom: .35rem; gap: .5rem; }
+.bd-card .cat-top > span:last-child { font-size: .95rem; }
+.bd-card .cat-top .pct { color: var(--muted); font: 400 .75rem/1 var(--body); margin-left: .35rem; }
+.bd-card .cat-bar, .bd-card .cat-bar div { height: 4px; }
 .tabs { display: flex; gap: .5rem; margin: 1rem 0 1.25rem; }
 .tabs .chip { flex: 1; justify-content: center; background: none; border: 1.5px solid var(--line); min-height: 2.9rem; }
 .tabs .chip[aria-selected="true"] { border: 2px solid var(--neon); color: var(--neon-text); box-shadow: var(--glow); text-shadow: var(--tglow); font-weight: 600; }
@@ -329,8 +337,14 @@ body[data-view="review"] #planBtn, body[data-view="setup"] #planBtn { display: n
         <div class="toast" id="toast" role="status" hidden></div>
       </div>
       <div class="details" id="details" hidden>
-        <div style="display: flex; flex-direction: column; gap: 1.1rem"><h3>By category</h3><div class="cats" id="cats"></div></div>
-        <div style="display: flex; flex-direction: column; gap: 1.1rem"><h3>By payment mode</h3><div class="cats" id="modes"></div></div>
+        <div class="bd-card">
+          <div class="bd-label"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Category</span></div>
+          <div class="cats" id="cats"></div>
+        </div>
+        <div class="bd-card">
+          <div class="bd-label"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Payment mode</span></div>
+          <div class="cats" id="modes"></div>
+        </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: .25rem">
         <div class="recent-head"><h3 id="recentTitle">Recent</h3><span class="recent-hint">Long-press to delete</span></div>
@@ -388,7 +402,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const APP_VERSION = '3.8', APP_DATE = '30 Nov 2026', SW_NEEDED = '3.2';
+const APP_VERSION = '3.9', APP_DATE = '30 Nov 2026', SW_NEEDED = '3.2';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -836,7 +850,8 @@ function drawSummary() {
     const keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
     const max = Math.max(1, ...keys.map(k => totals[k]));
     box.innerHTML = '';
-    keys.forEach(k => box.appendChild(el('div', {}, '<div class="cat-top"><span>' + esc(k) + '</span><span>' + inr(totals[k]) + '</span></div><div class="cat-bar"><div style="width:' + Math.round(totals[k] / max * 100) + '%"></div></div>')));
+    const sum = keys.reduce((a, k) => a + totals[k], 0) || 1;
+    keys.forEach(k => box.appendChild(el('div', {}, '<div class="cat-top"><span>' + esc(k) + '<span class="pct">' + Math.round(totals[k] / sum * 100) + '%</span></span><span>' + inr(totals[k]) + '</span></div><div class="cat-bar"><div style="width:' + Math.round(totals[k] / max * 100) + '%"></div></div>')));
     if (!keys.length) box.appendChild(el('p', { className: 'muted' }, 'Nothing here for ' + sumView.toLowerCase() + '.'));
   };
   bars($('#cats'), 'category');
