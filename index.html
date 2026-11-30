@@ -388,7 +388,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const APP_VERSION = '3.7', APP_DATE = '30 Nov 2026', SW_NEEDED = '3.2';
+const APP_VERSION = '3.8', APP_DATE = '30 Nov 2026', SW_NEEDED = '3.2';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -487,7 +487,7 @@ async function read(text) {
     lists = d.lists || lists;
     cur = {
       amount: d.amount || '', category: d.category || '', sub: d.sub || '', type: d.type || '',
-      mode: d.mode || '', note: '', date: daysAgo(d.yesterday ? 1 : 0),
+      mode: d.mode || '', note: d.note || '', date: daysAgo(d.yesterday ? 1 : 0),
       learn: d.category ? '' : (d.learn || '')
     };
     state = 'review'; show('review');
